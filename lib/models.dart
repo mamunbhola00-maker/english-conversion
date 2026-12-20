@@ -1,6 +1,6 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
-enum AppLanguage { bengali, english, german }
+enum AppLanguage { bengali, english, german, arabic }
 
 extension AppLanguageX on AppLanguage {
   String get code {
@@ -11,10 +11,14 @@ extension AppLanguageX on AppLanguage {
         return 'en';
       case AppLanguage.german:
         return 'de';
+      case AppLanguage.arabic:
+        return 'ar';
     }
   }
 
   String get shortChip => code.toUpperCase();
+
+  bool get isRtl => this == AppLanguage.arabic;
 
   String get englishName {
     switch (this) {
@@ -24,6 +28,8 @@ extension AppLanguageX on AppLanguage {
         return 'English';
       case AppLanguage.german:
         return 'German';
+      case AppLanguage.arabic:
+        return 'Arabic';
     }
   }
 
@@ -35,6 +41,8 @@ extension AppLanguageX on AppLanguage {
         return 'English';
       case AppLanguage.german:
         return 'Deutsch';
+      case AppLanguage.arabic:
+        return 'العربية';
     }
   }
 
@@ -46,6 +54,8 @@ extension AppLanguageX on AppLanguage {
         return 'ইংরেজি';
       case AppLanguage.german:
         return 'জার্মান';
+      case AppLanguage.arabic:
+        return 'আরবি';
     }
   }
 
@@ -57,6 +67,8 @@ extension AppLanguageX on AppLanguage {
         return 'en-US';
       case AppLanguage.german:
         return 'de-DE';
+      case AppLanguage.arabic:
+        return 'ar-SA';
     }
   }
 
@@ -68,6 +80,8 @@ extension AppLanguageX on AppLanguage {
         return 'ইংরেজিতে বলুন';
       case AppLanguage.german:
         return 'জার্মানে বলুন';
+      case AppLanguage.arabic:
+        return 'আরবিতে বলুন';
     }
   }
 
@@ -79,6 +93,8 @@ extension AppLanguageX on AppLanguage {
         return 'Tap the mic button below and speak in English...';
       case AppLanguage.german:
         return 'Tippen Sie unten auf das Mikrofon und sprechen Sie auf Deutsch...';
+      case AppLanguage.arabic:
+        return 'اضغط على زر الميكروفون أدناه وتحدث باللغة العربية...';
     }
   }
 
@@ -90,6 +106,8 @@ extension AppLanguageX on AppLanguage {
         return 'Your English translation will appear and speak here...';
       case AppLanguage.german:
         return 'Ihre deutsche Übersetzung erscheint und wird hier gesprochen...';
+      case AppLanguage.arabic:
+        return 'ستظهر الترجمة العربية هنا وسيتم نطقها تلقائياً...';
     }
   }
 
@@ -101,6 +119,8 @@ extension AppLanguageX on AppLanguage {
         return 'ইংরেজিতে লিখেও অনুবাদ করতে পারেন...';
       case AppLanguage.german:
         return 'জার্মানে লিখেও অনুবাদ করতে পারেন...';
+      case AppLanguage.arabic:
+        return 'আরবিতে লিখেও অনুবাদ করতে পারেন...';
     }
   }
 }
@@ -108,6 +128,8 @@ extension AppLanguageX on AppLanguage {
 enum TranslationDirection {
   bnToEn,
   bnToDe,
+  bnToAr,
+  arToBn,
   enToBn,
   enToDe,
   deToBn,
@@ -121,6 +143,10 @@ extension TranslationDirectionX on TranslationDirection {
         return 'bn_en';
       case TranslationDirection.bnToDe:
         return 'bn_de';
+      case TranslationDirection.bnToAr:
+        return 'bn_ar';
+      case TranslationDirection.arToBn:
+        return 'ar_bn';
       case TranslationDirection.enToBn:
         return 'en_bn';
       case TranslationDirection.enToDe:
@@ -136,7 +162,10 @@ extension TranslationDirectionX on TranslationDirection {
     switch (this) {
       case TranslationDirection.bnToEn:
       case TranslationDirection.bnToDe:
+      case TranslationDirection.bnToAr:
         return AppLanguage.bengali;
+      case TranslationDirection.arToBn:
+        return AppLanguage.arabic;
       case TranslationDirection.enToBn:
       case TranslationDirection.enToDe:
         return AppLanguage.english;
@@ -154,6 +183,9 @@ extension TranslationDirectionX on TranslationDirection {
       case TranslationDirection.bnToDe:
       case TranslationDirection.enToDe:
         return AppLanguage.german;
+      case TranslationDirection.bnToAr:
+        return AppLanguage.arabic;
+      case TranslationDirection.arToBn:
       case TranslationDirection.enToBn:
       case TranslationDirection.deToBn:
         return AppLanguage.bengali;
@@ -174,6 +206,8 @@ extension TranslationDirectionX on TranslationDirection {
         return 'en_US';
       case AppLanguage.german:
         return 'de_DE';
+      case AppLanguage.arabic:
+        return 'ar_SA';
     }
   }
 
@@ -181,6 +215,10 @@ extension TranslationDirectionX on TranslationDirection {
     switch (value) {
       case 'bn_de':
         return TranslationDirection.bnToDe;
+      case 'bn_ar':
+        return TranslationDirection.bnToAr;
+      case 'ar_bn':
+        return TranslationDirection.arToBn;
       case 'en_bn':
         return TranslationDirection.enToBn;
       case 'en_de':

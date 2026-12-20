@@ -24,7 +24,7 @@ class BnEnInterpreterApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'BN ↔ EN ↔ DE Live Interpreter',
+      title: 'BN ↔ EN ↔ DE ↔ AR Live Interpreter',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         brightness: Brightness.dark,
@@ -770,6 +770,7 @@ class _InterpreterHomePageState extends State<InterpreterHomePage> {
                     title: '${srcLang.nativeName} (আপনার কথা)',
                     text: _bnText,
                     placeholder: srcLang.sourcePlaceholder,
+                    isRtl: srcLang.isRtl,
                     trailing: _isRunning
                         ? _buildMiniTag('শুনছি...')
                         : null,
@@ -781,6 +782,7 @@ class _InterpreterHomePageState extends State<InterpreterHomePage> {
                     title: '${dstLang.nativeName} (${dstLang.bengaliLabel})',
                     text: _enText,
                     placeholder: dstLang.targetPlaceholder,
+                    isRtl: dstLang.isRtl,
                     trailing: _speaking
                         ? _buildMiniTag('বলছি...', color: _accentForLanguage(dstLang))
                         : (_enText.isNotEmpty
@@ -886,6 +888,8 @@ class _InterpreterHomePageState extends State<InterpreterHomePage> {
         return const Color(0xFF6366F1);
       case AppLanguage.german:
         return const Color(0xFFF59E0B);
+      case AppLanguage.arabic:
+        return const Color(0xFF22C55E);
     }
   }
 
@@ -895,6 +899,10 @@ class _InterpreterHomePageState extends State<InterpreterHomePage> {
         return const Color(0xFF10B981);
       case TranslationDirection.bnToDe:
         return const Color(0xFFEC4899);
+      case TranslationDirection.bnToAr:
+        return const Color(0xFF22C55E);
+      case TranslationDirection.arToBn:
+        return const Color(0xFF84CC16);
       case TranslationDirection.enToBn:
         return const Color(0xFF14B8A6);
       case TranslationDirection.enToDe:
@@ -917,7 +925,7 @@ class _InterpreterHomePageState extends State<InterpreterHomePage> {
             onTap: () => _switchDirection(d),
             borderRadius: BorderRadius.circular(10),
             child: Container(
-              padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 8),
+              padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 6),
               decoration: BoxDecoration(
                 color: active ? accent.withAlpha(55) : const Color(0xFF11182E),
                 borderRadius: BorderRadius.circular(10),
@@ -932,7 +940,7 @@ class _InterpreterHomePageState extends State<InterpreterHomePage> {
                     d.bengaliLabel,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 12,
+                      fontSize: 11.5,
                       fontWeight: FontWeight.w700,
                       color: active ? Colors.white : Colors.white70,
                     ),
@@ -940,7 +948,7 @@ class _InterpreterHomePageState extends State<InterpreterHomePage> {
                   Text(
                     d.shortLabel,
                     style: TextStyle(
-                      fontSize: 9.5,
+                      fontSize: 9,
                       fontWeight: FontWeight.w600,
                       color: active ? accent : Colors.white38,
                     ),
@@ -961,6 +969,13 @@ class _InterpreterHomePageState extends State<InterpreterHomePage> {
             children: [
               buildPill(TranslationDirection.bnToEn),
               buildPill(TranslationDirection.bnToDe),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              buildPill(TranslationDirection.bnToAr),
+              buildPill(TranslationDirection.arToBn),
             ],
           ),
           const SizedBox(height: 6),
@@ -1104,6 +1119,7 @@ class _InterpreterHomePageState extends State<InterpreterHomePage> {
     required String title,
     required String text,
     required String placeholder,
+    bool isRtl = false,
     Widget? trailing,
   }) {
     final isEmpty = text.trim().isEmpty;
@@ -1154,13 +1170,18 @@ class _InterpreterHomePageState extends State<InterpreterHomePage> {
             ],
           ),
           const SizedBox(height: 10),
-          SelectableText(
-            isEmpty ? placeholder : text,
-            style: TextStyle(
-              fontSize: 17.5,
-              height: 1.45,
-              color: isEmpty ? Colors.white38 : Colors.white,
-              fontWeight: isEmpty ? FontWeight.w400 : FontWeight.w500,
+          SizedBox(
+            width: double.infinity,
+            child: SelectableText(
+              isEmpty ? placeholder : text,
+              textDirection: isRtl ? TextDirection.rtl : TextDirection.ltr,
+              textAlign: isRtl ? TextAlign.right : TextAlign.left,
+              style: TextStyle(
+                fontSize: 17.5,
+                height: 1.45,
+                color: isEmpty ? Colors.white38 : Colors.white,
+                fontWeight: isEmpty ? FontWeight.w400 : FontWeight.w500,
+              ),
             ),
           ),
         ],
@@ -1188,6 +1209,9 @@ class _InterpreterHomePageState extends State<InterpreterHomePage> {
         Expanded(
           child: TextField(
             controller: _manualCtrl,
+            textDirection: _settings.direction.source.isRtl
+                ? TextDirection.rtl
+                : TextDirection.ltr,
             textInputAction: TextInputAction.send,
             onSubmitted: (_) => _translateManual(),
             decoration: InputDecoration(
@@ -1304,10 +1328,19 @@ class _InterpreterHomePageState extends State<InterpreterHomePage> {
                           ],
                         ),
                         const SizedBox(height: 4),
-                        Text(e.sourceText, style: const TextStyle(fontSize: 13.5)),
+                        Text(
+                          e.sourceText,
+                          textDirection: e.sourceCode == 'AR'
+                              ? TextDirection.rtl
+                              : TextDirection.ltr,
+                          style: const TextStyle(fontSize: 13.5),
+                        ),
                         const SizedBox(height: 3),
                         Text(
                           e.translatedText,
+                          textDirection: e.targetCode == 'AR'
+                              ? TextDirection.rtl
+                              : TextDirection.ltr,
                           style: const TextStyle(
                             fontSize: 13.5,
                             color: Color(0xFFA5B4FC),

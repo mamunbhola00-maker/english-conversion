@@ -111,9 +111,13 @@ class TranslatorService {
     );
     final sourceName = direction.source.englishName;
     final targetName = direction.target.englishName;
-    final toneHint = direction.target == AppLanguage.german
-        ? 'Use polite, natural standard German (prefer "Sie" for respectful address unless the context clearly calls for informal "du"). '
-        : '';
+    final toneHint = switch (direction.target) {
+      AppLanguage.german =>
+        'Use polite, natural standard German (prefer "Sie" for respectful address unless the context clearly calls for informal "du"). ',
+      AppLanguage.arabic =>
+        'Use clear, natural, polite Modern Standard Arabic. ',
+      _ => '',
+    };
     final body = {
       'systemInstruction': {
         'parts': [
