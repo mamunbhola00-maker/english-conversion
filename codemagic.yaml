@@ -1,0 +1,24 @@
+workflows:
+  ios-unsigned-ipa:
+    name: BN→EN Live iOS Unsigned IPA
+    max_build_duration: 40
+    instance_type: mac_mini_m2
+    environment:
+      flutter: 3.50.3
+      xcode: latest
+      cocoapods: default
+    scripts:
+      - name: Get Flutter packages
+        script: flutter pub get
+      - name: Run tests
+        script: flutter test
+      - name: Build iOS app (no codesign)
+        script: flutter build ios --release --no-codesign
+      - name: Package unsigned IPA
+        script: |
+          mkdir -p build/ios/ipa/Payload
+          cp -r build/ios/iphoneos/Runner.app build/ios/ipa/Payload/
+          cd build/ios/ipa
+          zip -r BN_EN_Live_iOS_unsigned.ipa Payload
+    artifacts:
+      - build/ios/ipa/BN_EN_Live_iOS_unsigned.ipa
