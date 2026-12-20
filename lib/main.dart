@@ -895,12 +895,14 @@ class _InterpreterHomePageState extends State<InterpreterHomePage> {
         return const Color(0xFF10B981);
       case TranslationDirection.bnToDe:
         return const Color(0xFFEC4899);
+      case TranslationDirection.enToBn:
+        return const Color(0xFF14B8A6);
       case TranslationDirection.enToDe:
         return const Color(0xFF6366F1);
-      case TranslationDirection.deToEn:
-        return const Color(0xFFF59E0B);
       case TranslationDirection.deToBn:
         return const Color(0xFF06B6D4);
+      case TranslationDirection.deToEn:
+        return const Color(0xFFF59E0B);
     }
   }
 
@@ -964,14 +966,15 @@ class _InterpreterHomePageState extends State<InterpreterHomePage> {
           const SizedBox(height: 6),
           Row(
             children: [
+              buildPill(TranslationDirection.enToBn),
               buildPill(TranslationDirection.enToDe),
-              buildPill(TranslationDirection.deToEn),
             ],
           ),
           const SizedBox(height: 6),
           Row(
             children: [
               buildPill(TranslationDirection.deToBn),
+              buildPill(TranslationDirection.deToEn),
             ],
           ),
         ],

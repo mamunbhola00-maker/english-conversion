@@ -108,9 +108,10 @@ extension AppLanguageX on AppLanguage {
 enum TranslationDirection {
   bnToEn,
   bnToDe,
+  enToBn,
   enToDe,
-  deToEn,
   deToBn,
+  deToEn,
 }
 
 extension TranslationDirectionX on TranslationDirection {
@@ -120,12 +121,14 @@ extension TranslationDirectionX on TranslationDirection {
         return 'bn_en';
       case TranslationDirection.bnToDe:
         return 'bn_de';
+      case TranslationDirection.enToBn:
+        return 'en_bn';
       case TranslationDirection.enToDe:
         return 'en_de';
-      case TranslationDirection.deToEn:
-        return 'de_en';
       case TranslationDirection.deToBn:
         return 'de_bn';
+      case TranslationDirection.deToEn:
+        return 'de_en';
     }
   }
 
@@ -134,6 +137,7 @@ extension TranslationDirectionX on TranslationDirection {
       case TranslationDirection.bnToEn:
       case TranslationDirection.bnToDe:
         return AppLanguage.bengali;
+      case TranslationDirection.enToBn:
       case TranslationDirection.enToDe:
         return AppLanguage.english;
       case TranslationDirection.deToEn:
@@ -150,6 +154,7 @@ extension TranslationDirectionX on TranslationDirection {
       case TranslationDirection.bnToDe:
       case TranslationDirection.enToDe:
         return AppLanguage.german;
+      case TranslationDirection.enToBn:
       case TranslationDirection.deToBn:
         return AppLanguage.bengali;
     }
@@ -176,6 +181,8 @@ extension TranslationDirectionX on TranslationDirection {
     switch (value) {
       case 'bn_de':
         return TranslationDirection.bnToDe;
+      case 'en_bn':
+        return TranslationDirection.enToBn;
       case 'en_de':
         return TranslationDirection.enToDe;
       case 'de_en':
