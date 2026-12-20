@@ -914,83 +914,227 @@ class _InterpreterHomePageState extends State<InterpreterHomePage> {
     }
   }
 
-  Widget _buildLanguageStrip() {
-    Widget buildPill(TranslationDirection d) {
-      final active = _settings.direction == d;
-      final accent = _accentForDirection(d);
-      return Expanded(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 3),
-          child: InkWell(
-            onTap: () => _switchDirection(d),
-            borderRadius: BorderRadius.circular(10),
-            child: Container(
-              padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 6),
-              decoration: BoxDecoration(
-                color: active ? accent.withAlpha(55) : const Color(0xFF11182E),
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(
-                  color: active ? accent : Colors.white10,
+  Future<void> _openLanguagePicker() async {
+    final chosen = await showModalBottomSheet<TranslationDirection>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetCtx) {
+        return Container(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.of(sheetCtx).size.height * 0.72,
+          ),
+          decoration: const BoxDecoration(
+            color: Color(0xFF11182E),
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          ),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 42,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.white24,
+                  borderRadius: BorderRadius.circular(99),
                 ),
               ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
+              const SizedBox(height: 12),
+              Row(
                 children: [
-                  Text(
-                    d.bengaliLabel,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w700,
-                      color: active ? Colors.white : Colors.white70,
+                  const Icon(Icons.translate_rounded, color: Color(0xFF10B981), size: 20),
+                  const SizedBox(width: 8),
+                  const Expanded(
+                    child: Text(
+                      'অনুবাদের ভাষা বাছাই করুন (৮টি)',
+                      style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700),
                     ),
                   ),
-                  Text(
-                    d.shortLabel,
-                    style: TextStyle(
-                      fontSize: 9,
-                      fontWeight: FontWeight.w600,
-                      color: active ? accent : Colors.white38,
-                    ),
+                  IconButton(
+                    icon: const Icon(Icons.close),
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () => Navigator.of(sheetCtx).pop(),
                   ),
                 ],
               ),
-            ),
+              const SizedBox(height: 8),
+              Flexible(
+                child: ListView.separated(
+                  shrinkWrap: true,
+                  itemCount: TranslationDirection.values.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 8),
+                  itemBuilder: (_, idx) {
+                    final d = TranslationDirection.values[idx];
+                    final active = _settings.direction == d;
+                    final accent = _accentForDirection(d);
+                    return InkWell(
+                      borderRadius: BorderRadius.circular(14),
+                      onTap: () => Navigator.of(sheetCtx).pop(d),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                        decoration: BoxDecoration(
+                          color: active ? accent.withAlpha(50) : const Color(0xFF16203D),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: active ? accent : Colors.white10,
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: accent.withAlpha(45),
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(color: accent.withAlpha(140)),
+                              ),
+                              child: Text(
+                                d.shortLabel,
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: accent,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                d.bengaliLabel,
+                                style: const TextStyle(
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                            if (active)
+                              Icon(Icons.check_circle_rounded, color: accent, size: 20),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
           ),
-        ),
-      );
+        );
+      },
+    );
+    if (chosen != null) {
+      await _switchDirection(chosen);
     }
+  }
+
+  Widget _buildLanguageStrip() {
+    final activeDir = _settings.direction;
+    final activeAccent = _accentForDirection(activeDir);
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 2, 14, 4),
       child: Column(
         children: [
-          Row(
-            children: [
-              buildPill(TranslationDirection.bnToEn),
-              buildPill(TranslationDirection.bnToDe),
-            ],
+          InkWell(
+            onTap: _openLanguagePicker,
+            borderRadius: BorderRadius.circular(12),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+              decoration: BoxDecoration(
+                color: activeAccent.withAlpha(40),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: activeAccent.withAlpha(180)),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: activeAccent.withAlpha(55),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Text(
+                      activeDir.shortLabel,
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w700,
+                        color: activeAccent,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      activeDir.bengaliLabel,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    'সব ৮টি',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      color: activeAccent,
+                    ),
+                  ),
+                  const SizedBox(width: 2),
+                  Icon(Icons.keyboard_arrow_down_rounded, color: activeAccent, size: 20),
+                ],
+              ),
+            ),
           ),
           const SizedBox(height: 6),
-          Row(
-            children: [
-              buildPill(TranslationDirection.bnToAr),
-              buildPill(TranslationDirection.arToBn),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Row(
-            children: [
-              buildPill(TranslationDirection.enToBn),
-              buildPill(TranslationDirection.enToDe),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Row(
-            children: [
-              buildPill(TranslationDirection.deToBn),
-              buildPill(TranslationDirection.deToEn),
-            ],
+          SizedBox(
+            height: 44,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: TranslationDirection.values.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 6),
+              itemBuilder: (_, idx) {
+                final d = TranslationDirection.values[idx];
+                final active = activeDir == d;
+                final accent = _accentForDirection(d);
+                return InkWell(
+                  onTap: () => _switchDirection(d),
+                  borderRadius: BorderRadius.circular(10),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: active ? accent.withAlpha(55) : const Color(0xFF11182E),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: active ? accent : Colors.white12,
+                      ),
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          d.bengaliLabel,
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                            color: active ? Colors.white : Colors.white70,
+                          ),
+                        ),
+                        Text(
+                          d.shortLabel,
+                          style: TextStyle(
+                            fontSize: 9,
+                            fontWeight: FontWeight.w600,
+                            color: active ? accent : Colors.white38,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
           ),
         ],
       ),
