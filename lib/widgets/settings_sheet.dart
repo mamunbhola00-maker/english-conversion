@@ -21,7 +21,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
   late TextEditingController _apiKeyCtrl;
   late TextEditingController _liveModelCtrl;
   late TextEditingController _flashModelCtrl;
-  late TargetLanguage _targetLanguage;
+  late TranslationDirection _direction;
   late String _voiceName;
   late String _dialect;
   late double _volume;
@@ -48,7 +48,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
     _apiKeyCtrl = TextEditingController(text: widget.initial.apiKey);
     _liveModelCtrl = TextEditingController(text: widget.initial.liveModel);
     _flashModelCtrl = TextEditingController(text: widget.initial.flashModel);
-    _targetLanguage = widget.initial.targetLanguage;
+    _direction = widget.initial.direction;
     _voiceName = widget.initial.voiceName;
     _dialect = widget.initial.dialect;
     _volume = widget.initial.volume;
@@ -84,7 +84,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
   void _save() {
     final updated = widget.initial.copyWith(
       apiKey: TranslatorService.sanitizeKey(_apiKeyCtrl.text),
-      targetLanguage: _targetLanguage,
+      direction: _direction,
       liveModel: _liveModelCtrl.text.trim().isEmpty
           ? AppSettings.defaultLiveModel
           : _liveModelCtrl.text.trim(),
@@ -218,26 +218,26 @@ class _SettingsSheetState extends State<SettingsSheet> {
               ],
             ),
             const SizedBox(height: 14),
-            DropdownButtonFormField<TargetLanguage>(
-              initialValue: _targetLanguage,
+            DropdownButtonFormField<TranslationDirection>(
+              initialValue: _direction,
               dropdownColor: const Color(0xFF16203D),
               decoration: InputDecoration(
-                labelText: 'অনুবাদের ভাষা (বাংলা থেকে)',
+                labelText: 'অনুবাদের ভাষা জোড়া',
                 filled: true,
                 fillColor: const Color(0xFF0B1020),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
               ),
-              items: TargetLanguage.values
+              items: TranslationDirection.values
                   .map(
-                    (lang) => DropdownMenuItem<TargetLanguage>(
-                      value: lang,
-                      child: Text('${lang.bengaliLabel} (${lang.nativeName} - ${lang.shortChip})'),
+                    (d) => DropdownMenuItem<TranslationDirection>(
+                      value: d,
+                      child: Text('${d.bengaliLabel} (${d.shortLabel})'),
                     ),
                   )
                   .toList(),
-              onChanged: (val) => setState(() => _targetLanguage = val ?? TargetLanguage.english),
+              onChanged: (val) => setState(() => _direction = val ?? TranslationDirection.bnToEn),
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(

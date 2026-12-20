@@ -1,13 +1,15 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
-enum TargetLanguage { english, german }
+enum AppLanguage { bengali, english, german }
 
-extension TargetLanguageX on TargetLanguage {
+extension AppLanguageX on AppLanguage {
   String get code {
     switch (this) {
-      case TargetLanguage.english:
+      case AppLanguage.bengali:
+        return 'bn';
+      case AppLanguage.english:
         return 'en';
-      case TargetLanguage.german:
+      case AppLanguage.german:
         return 'de';
     }
   }
@@ -16,57 +18,165 @@ extension TargetLanguageX on TargetLanguage {
 
   String get englishName {
     switch (this) {
-      case TargetLanguage.english:
+      case AppLanguage.bengali:
+        return 'Bengali';
+      case AppLanguage.english:
         return 'English';
-      case TargetLanguage.german:
+      case AppLanguage.german:
         return 'German';
     }
   }
 
   String get nativeName {
     switch (this) {
-      case TargetLanguage.english:
+      case AppLanguage.bengali:
+        return 'বাংলা';
+      case AppLanguage.english:
         return 'English';
-      case TargetLanguage.german:
+      case AppLanguage.german:
         return 'Deutsch';
     }
   }
 
   String get bengaliLabel {
     switch (this) {
-      case TargetLanguage.english:
+      case AppLanguage.bengali:
+        return 'বাংলা';
+      case AppLanguage.english:
         return 'ইংরেজি';
-      case TargetLanguage.german:
+      case AppLanguage.german:
         return 'জার্মান';
     }
   }
 
   String get ttsLocale {
     switch (this) {
-      case TargetLanguage.english:
+      case AppLanguage.bengali:
+        return 'bn-BD';
+      case AppLanguage.english:
         return 'en-US';
-      case TargetLanguage.german:
+      case AppLanguage.german:
         return 'de-DE';
     }
   }
 
-  String get myMemoryPair => 'bn|$code';
-
-  String get placeholder {
+  String get speakPromptBn {
     switch (this) {
-      case TargetLanguage.english:
+      case AppLanguage.bengali:
+        return 'বাংলায় বলুন';
+      case AppLanguage.english:
+        return 'ইংরেজিতে বলুন';
+      case AppLanguage.german:
+        return 'জার্মানে বলুন';
+    }
+  }
+
+  String get sourcePlaceholder {
+    switch (this) {
+      case AppLanguage.bengali:
+        return 'নিচের মাইক্রোফোন বাটনে ট্যাপ করে বাংলায় কথা বলুন...';
+      case AppLanguage.english:
+        return 'Tap the mic button below and speak in English...';
+      case AppLanguage.german:
+        return 'Tippen Sie unten auf das Mikrofon und sprechen Sie auf Deutsch...';
+    }
+  }
+
+  String get targetPlaceholder {
+    switch (this) {
+      case AppLanguage.bengali:
+        return 'আপনার বাংলা অনুবাদ এখানে দেখাবে এবং পড়ে শোনাবে...';
+      case AppLanguage.english:
         return 'Your English translation will appear and speak here...';
-      case TargetLanguage.german:
+      case AppLanguage.german:
         return 'Ihre deutsche Übersetzung erscheint und wird hier gesprochen...';
     }
   }
 
-  static TargetLanguage fromCode(String? value) {
+  String get manualInputHint {
+    switch (this) {
+      case AppLanguage.bengali:
+        return 'বাংলায় লিখেও অনুবাদ করতে পারেন...';
+      case AppLanguage.english:
+        return 'ইংরেজিতে লিখেও অনুবাদ করতে পারেন...';
+      case AppLanguage.german:
+        return 'জার্মানে লিখেও অনুবাদ করতে পারেন...';
+    }
+  }
+}
+
+enum TranslationDirection {
+  bnToEn,
+  enToDe,
+  deToEn,
+  deToBn,
+}
+
+extension TranslationDirectionX on TranslationDirection {
+  String get id {
+    switch (this) {
+      case TranslationDirection.bnToEn:
+        return 'bn_en';
+      case TranslationDirection.enToDe:
+        return 'en_de';
+      case TranslationDirection.deToEn:
+        return 'de_en';
+      case TranslationDirection.deToBn:
+        return 'de_bn';
+    }
+  }
+
+  AppLanguage get source {
+    switch (this) {
+      case TranslationDirection.bnToEn:
+        return AppLanguage.bengali;
+      case TranslationDirection.enToDe:
+        return AppLanguage.english;
+      case TranslationDirection.deToEn:
+      case TranslationDirection.deToBn:
+        return AppLanguage.german;
+    }
+  }
+
+  AppLanguage get target {
+    switch (this) {
+      case TranslationDirection.bnToEn:
+      case TranslationDirection.deToEn:
+        return AppLanguage.english;
+      case TranslationDirection.enToDe:
+        return AppLanguage.german;
+      case TranslationDirection.deToBn:
+        return AppLanguage.bengali;
+    }
+  }
+
+  String get shortLabel => '${source.shortChip} → ${target.shortChip}';
+
+  String get bengaliLabel => '${source.bengaliLabel} → ${target.bengaliLabel}';
+
+  String get myMemoryPair => '${source.code}|${target.code}';
+
+  String sttLocale(String bengaliDialect) {
+    switch (source) {
+      case AppLanguage.bengali:
+        return bengaliDialect;
+      case AppLanguage.english:
+        return 'en_US';
+      case AppLanguage.german:
+        return 'de_DE';
+    }
+  }
+
+  static TranslationDirection fromId(String? value) {
     switch (value) {
-      case 'de':
-        return TargetLanguage.german;
+      case 'en_de':
+        return TranslationDirection.enToDe;
+      case 'de_en':
+        return TranslationDirection.deToEn;
+      case 'de_bn':
+        return TranslationDirection.deToBn;
       default:
-        return TargetLanguage.english;
+        return TranslationDirection.bnToEn;
     }
   }
 }
@@ -113,7 +223,7 @@ extension InterpreterModeX on InterpreterMode {
 class AppSettings {
   static const _kApiKey = 'api_key';
   static const _kMode = 'mode';
-  static const _kTargetLanguage = 'target_language';
+  static const _kDirection = 'translation_direction';
   static const _kLiveModel = 'live_model';
   static const _kFlashModel = 'flash_model';
   static const _kVoiceName = 'voice_name';
@@ -128,7 +238,7 @@ class AppSettings {
 
   final String apiKey;
   final InterpreterMode mode;
-  final TargetLanguage targetLanguage;
+  final TranslationDirection direction;
   final String liveModel;
   final String flashModel;
   final String voiceName;
@@ -141,7 +251,7 @@ class AppSettings {
   const AppSettings({
     this.apiKey = '',
     this.mode = InterpreterMode.free,
-    this.targetLanguage = TargetLanguage.english,
+    this.direction = TranslationDirection.bnToEn,
     this.liveModel = defaultLiveModel,
     this.flashModel = defaultFlashModel,
     this.voiceName = '',
@@ -155,7 +265,7 @@ class AppSettings {
   AppSettings copyWith({
     String? apiKey,
     InterpreterMode? mode,
-    TargetLanguage? targetLanguage,
+    TranslationDirection? direction,
     String? liveModel,
     String? flashModel,
     String? voiceName,
@@ -168,7 +278,7 @@ class AppSettings {
     return AppSettings(
       apiKey: apiKey ?? this.apiKey,
       mode: mode ?? this.mode,
-      targetLanguage: targetLanguage ?? this.targetLanguage,
+      direction: direction ?? this.direction,
       liveModel: liveModel ?? this.liveModel,
       flashModel: flashModel ?? this.flashModel,
       voiceName: voiceName ?? this.voiceName,
@@ -187,13 +297,13 @@ class AppSettings {
     final mode = savedMode != null
         ? InterpreterModeX.fromId(savedMode)
         : (key.isNotEmpty ? InterpreterMode.live : InterpreterMode.free);
-    final targetLanguage = TargetLanguageX.fromCode(prefs.getString(_kTargetLanguage));
+    final direction = TranslationDirectionX.fromId(prefs.getString(_kDirection));
     final savedLiveModel = (prefs.getString(_kLiveModel) ?? '').trim();
     final savedFlashModel = (prefs.getString(_kFlashModel) ?? '').trim();
     return AppSettings(
       apiKey: key,
       mode: mode,
-      targetLanguage: targetLanguage,
+      direction: direction,
       liveModel: savedLiveModel.isEmpty ? defaultLiveModel : savedLiveModel,
       flashModel: savedFlashModel.isEmpty ? defaultFlashModel : savedFlashModel,
       voiceName: prefs.getString(_kVoiceName) ?? '',
@@ -209,7 +319,7 @@ class AppSettings {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_kApiKey, apiKey.trim());
     await prefs.setString(_kMode, mode.id);
-    await prefs.setString(_kTargetLanguage, targetLanguage.code);
+    await prefs.setString(_kDirection, direction.id);
     await prefs.setString(_kLiveModel, liveModel.trim());
     await prefs.setString(_kFlashModel, flashModel.trim());
     await prefs.setString(_kVoiceName, voiceName);
@@ -223,18 +333,22 @@ class AppSettings {
 
 class TranslationEntry {
   final DateTime timestamp;
-  final String bnText;
+  final String sourceText;
   final String translatedText;
   final String modeLabel;
+  final String sourceCode;
   final String targetCode;
 
   const TranslationEntry({
     required this.timestamp,
-    required this.bnText,
+    required this.sourceText,
     required this.translatedText,
     required this.modeLabel,
+    required this.sourceCode,
     required this.targetCode,
   });
+
+  String get pairLabel => '$sourceCode → $targetCode';
 
   String get formattedTime {
     final h = timestamp.hour.toString().padLeft(2, '0');

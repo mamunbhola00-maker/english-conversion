@@ -24,7 +24,7 @@ class BnEnInterpreterApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'বাংলা → ইংরেজি / জার্মান লাইভ ইন্টারপ্রেটার',
+      title: 'BN ↔ EN ↔ DE Live Interpreter',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         brightness: Brightness.dark,
@@ -109,7 +109,7 @@ class _InterpreterHomePageState extends State<InterpreterHomePage> {
 
   Future<void> _configureTts(AppSettings s) async {
     try {
-      await _tts.setLanguage(s.targetLanguage.ttsLocale);
+      await _tts.setLanguage(s.direction.target.ttsLocale);
       await _tts.setVolume(s.muted ? 0.0 : s.volume);
       await _tts.setSpeechRate(s.speechRate);
       await _tts.setPitch(1.0);
@@ -128,12 +128,14 @@ class _InterpreterHomePageState extends State<InterpreterHomePage> {
     } catch (_) {}
   }
 
-  Future<void> _checkTtsLanguageAvailability(TargetLanguage lang) async {
+  Future<void> _checkTtsLanguageAvailability(AppLanguage lang) async {
     try {
       final result = await _tts.isLanguageAvailable(lang.ttsLocale);
       final available = result == true || result == 1;
-      if (!available && lang == TargetLanguage.german && mounted) {
-        _toast('ফোনে German TTS ভয়েস না থাকলে Settings → Text-to-speech থেকে ডাউনলোড করুন।');
+      if (!available && lang != AppLanguage.english && mounted) {
+        _toast(
+          'ফোনে ${lang.englishName} TTS ভয়েস না থাকলে Settings → Text-to-speech থেকে ডাউনলোড করুন।',
+        );
       }
     } catch (_) {}
   }
@@ -209,23 +211,26 @@ class _InterpreterHomePageState extends State<InterpreterHomePage> {
     await next.save();
   }
 
-  Future<void> _switchTargetLanguage(TargetLanguage lang) async {
-    if (_settings.targetLanguage == lang) return;
+  Future<void> _switchDirection(TranslationDirection direction) async {
+    if (_settings.direction == direction) return;
     if (_isRunning || _isStarting) {
       await _stopAll();
     }
-    final next = _settings.copyWith(targetLanguage: lang);
+    final next = _settings.copyWith(direction: direction);
     setState(() {
       _settings = next;
+      _bnText = '';
       _enText = '';
+      _turnBn = '';
       _turnEn = '';
+      _lastFinalStt = '';
       _alertMessage = null;
     });
     await next.save();
     await _tts.stop();
-    await _tts.setLanguage(lang.ttsLocale);
-    unawaited(_checkTtsLanguageAvailability(lang));
-    _toast('অনুবাদের ভাষা: বাংলা → ${lang.bengaliLabel} (${lang.shortChip})');
+    await _tts.setLanguage(direction.target.ttsLocale);
+    unawaited(_checkTtsLanguageAvailability(direction.target));
+    _toast('অনুবাদ: ${direction.bengaliLabel}');
   }
 
   Future<void> _toggleRun() async {
@@ -278,7 +283,7 @@ class _InterpreterHomePageState extends State<InterpreterHomePage> {
       final generationConfig = <String, dynamic>{
         'responseModalities': ['AUDIO'],
         'translationConfig': {
-          'targetLanguageCode': _settings.targetLanguage.code,
+          'targetLanguageCode': _settings.direction.target.code,
           'echoTargetLanguage': _settings.echoTargetLanguage,
         },
       };
@@ -382,7 +387,7 @@ class _InterpreterHomePageState extends State<InterpreterHomePage> {
 
     if (msg.containsKey('setupComplete')) {
       _wsReady = true;
-      _setStatus(_ConnState.live, 'লাইভ — বাংলায় বলুন');
+      _setStatus(_ConnState.live, 'লাইভ — ${_settings.direction.source.speakPromptBn}');
       return;
     }
 
@@ -457,14 +462,15 @@ class _InterpreterHomePageState extends State<InterpreterHomePage> {
   }
 
   void _flushLiveTurn() {
-    final bn = _turnBn.trim();
+    final source = _turnBn.trim();
     final translated = _turnEn.trim();
-    if (bn.isNotEmpty || translated.isNotEmpty) {
+    if (source.isNotEmpty || translated.isNotEmpty) {
       _addHistory(
-        bn.isEmpty ? '(ভয়েস ইনপুট)' : bn,
+        source.isEmpty ? '(ভয়েস ইনপুট)' : source,
         translated,
         'Live',
-        _settings.targetLanguage.shortChip,
+        _settings.direction.source.shortChip,
+        _settings.direction.target.shortChip,
       );
     }
     _turnBn = '';
@@ -517,7 +523,7 @@ class _InterpreterHomePageState extends State<InterpreterHomePage> {
       _bnText = '';
       _enText = '';
     });
-    _setStatus(_ConnState.live, 'শুনছি — বাংলায় বলুন');
+    _setStatus(_ConnState.live, 'শুনছি — ${_settings.direction.source.speakPromptBn}');
     await _listenOnce();
   }
 
@@ -527,7 +533,7 @@ class _InterpreterHomePageState extends State<InterpreterHomePage> {
     try {
       await _stt.listen(
         listenOptions: SpeechListenOptions(
-          localeId: _settings.dialect,
+          localeId: _settings.direction.sttLocale(_settings.dialect),
           partialResults: true,
           cancelOnError: false,
           listenMode: ListenMode.dictation,
@@ -567,18 +573,18 @@ class _InterpreterHomePageState extends State<InterpreterHomePage> {
     final useFlash = _settings.mode == InterpreterMode.flash &&
         TranslatorService.sanitizeKey(_settings.apiKey).isNotEmpty;
 
-    final targetLang = _settings.targetLanguage;
+    final direction = _settings.direction;
     try {
       final result = useFlash
           ? await _translator.translateWithGemini(
               text: cleaned,
               apiKey: _settings.apiKey,
               model: _settings.flashModel,
-              targetLanguage: targetLang,
+              direction: direction,
             )
           : await _translator.translateFree(
               cleaned,
-              targetLanguage: targetLang,
+              direction: direction,
             );
 
       if (!mounted) return;
@@ -590,10 +596,11 @@ class _InterpreterHomePageState extends State<InterpreterHomePage> {
         cleaned,
         result.text,
         useFlash ? 'Flash' : 'Free',
-        targetLang.shortChip,
+        direction.source.shortChip,
+        direction.target.shortChip,
       );
       if (!_settings.muted) {
-        await _tts.setLanguage(targetLang.ttsLocale);
+        await _tts.setLanguage(direction.target.ttsLocale);
         await _tts.setVolume(_settings.volume);
         await _tts.setSpeechRate(_settings.speechRate);
         await _tts.stop();
@@ -617,16 +624,23 @@ class _InterpreterHomePageState extends State<InterpreterHomePage> {
     if (mounted) setState(() => _translatingManual = false);
   }
 
-  void _addHistory(String bn, String translated, String modeLabel, String targetCode) {
+  void _addHistory(
+    String sourceText,
+    String translatedText,
+    String modeLabel,
+    String sourceCode,
+    String targetCode,
+  ) {
     if (!mounted) return;
     setState(() {
       _history.insert(
         0,
         TranslationEntry(
           timestamp: DateTime.now(),
-          bnText: bn,
-          translatedText: translated,
+          sourceText: sourceText,
+          translatedText: translatedText,
           modeLabel: modeLabel,
+          sourceCode: sourceCode,
           targetCode: targetCode,
         ),
       );
@@ -683,21 +697,24 @@ class _InterpreterHomePageState extends State<InterpreterHomePage> {
       ),
     );
     if (updated == null) return;
-    final prevLang = _settings.targetLanguage;
+    final prevDir = _settings.direction;
     await updated.save();
     await _configureTts(updated);
     await _audio.setVolume(updated.muted ? 0.0 : updated.volume);
     if (!mounted) return;
     setState(() {
       _settings = updated;
-      if (prevLang != updated.targetLanguage) {
+      if (prevDir != updated.direction) {
+        _bnText = '';
         _enText = '';
+        _turnBn = '';
         _turnEn = '';
+        _lastFinalStt = '';
       }
       _alertMessage = null;
     });
-    if (prevLang != updated.targetLanguage) {
-      unawaited(_checkTtsLanguageAvailability(updated.targetLanguage));
+    if (prevDir != updated.direction) {
+      unawaited(_checkTtsLanguageAvailability(updated.direction.target));
     }
     _toast('সেটিংস সেভ হয়েছে');
   }
@@ -731,7 +748,9 @@ class _InterpreterHomePageState extends State<InterpreterHomePage> {
     final needsKey = _settings.mode != InterpreterMode.free &&
         TranslatorService.sanitizeKey(_settings.apiKey).isEmpty;
 
-    final targetLang = _settings.targetLanguage;
+    final direction = _settings.direction;
+    final srcLang = direction.source;
+    final dstLang = direction.target;
     return Scaffold(
       body: SafeArea(
         child: Column(
@@ -746,26 +765,24 @@ class _InterpreterHomePageState extends State<InterpreterHomePage> {
                 padding: const EdgeInsets.fromLTRB(14, 10, 14, 14),
                 children: [
                   _buildTextPanel(
-                    chip: 'BN',
-                    chipColor: const Color(0xFF10B981),
-                    title: 'বাংলা (আপনার কথা)',
+                    chip: srcLang.shortChip,
+                    chipColor: _accentForLanguage(srcLang),
+                    title: '${srcLang.nativeName} (আপনার কথা)',
                     text: _bnText,
-                    placeholder: 'নিচের মাইক্রোফোন বাটনে ট্যাপ করে বাংলায় কথা বলুন...',
+                    placeholder: srcLang.sourcePlaceholder,
                     trailing: _isRunning
                         ? _buildMiniTag('শুনছি...')
                         : null,
                   ),
                   const SizedBox(height: 10),
                   _buildTextPanel(
-                    chip: targetLang.shortChip,
-                    chipColor: targetLang == TargetLanguage.german
-                        ? const Color(0xFFF59E0B)
-                        : const Color(0xFF6366F1),
-                    title: '${targetLang.nativeName} (${targetLang.bengaliLabel})',
+                    chip: dstLang.shortChip,
+                    chipColor: _accentForLanguage(dstLang),
+                    title: '${dstLang.nativeName} (${dstLang.bengaliLabel})',
                     text: _enText,
-                    placeholder: targetLang.placeholder,
+                    placeholder: dstLang.targetPlaceholder,
                     trailing: _speaking
-                        ? _buildMiniTag('বলছি...', color: const Color(0xFF6366F1))
+                        ? _buildMiniTag('বলছি...', color: _accentForLanguage(dstLang))
                         : (_enText.isNotEmpty
                             ? IconButton(
                                 icon: const Icon(Icons.volume_up_rounded, size: 18),
@@ -773,7 +790,7 @@ class _InterpreterHomePageState extends State<InterpreterHomePage> {
                                 visualDensity: VisualDensity.compact,
                                 onPressed: () async {
                                   if (_enText.trim().isEmpty) return;
-                                  await _tts.setLanguage(targetLang.ttsLocale);
+                                  await _tts.setLanguage(dstLang.ttsLocale);
                                   await _tts.setVolume(_settings.volume);
                                   await _tts.setSpeechRate(_settings.speechRate);
                                   await _tts.stop();
@@ -825,7 +842,7 @@ class _InterpreterHomePageState extends State<InterpreterHomePage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'বাংলা → ${_settings.targetLanguage.bengaliLabel}',
+                  _settings.direction.bengaliLabel,
                   style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700),
                 ),
                 Row(
@@ -861,57 +878,95 @@ class _InterpreterHomePageState extends State<InterpreterHomePage> {
     );
   }
 
+  Color _accentForLanguage(AppLanguage lang) {
+    switch (lang) {
+      case AppLanguage.bengali:
+        return const Color(0xFF10B981);
+      case AppLanguage.english:
+        return const Color(0xFF6366F1);
+      case AppLanguage.german:
+        return const Color(0xFFF59E0B);
+    }
+  }
+
+  Color _accentForDirection(TranslationDirection d) {
+    switch (d) {
+      case TranslationDirection.bnToEn:
+        return const Color(0xFF10B981);
+      case TranslationDirection.enToDe:
+        return const Color(0xFF6366F1);
+      case TranslationDirection.deToEn:
+        return const Color(0xFFF59E0B);
+      case TranslationDirection.deToBn:
+        return const Color(0xFF06B6D4);
+    }
+  }
+
   Widget _buildLanguageStrip() {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 2, 14, 4),
-      child: Row(
-        children: TargetLanguage.values.map((lang) {
-          final active = _settings.targetLanguage == lang;
-          final accent = lang == TargetLanguage.german
-              ? const Color(0xFFF59E0B)
-              : const Color(0xFF10B981);
-          return Expanded(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 3),
-              child: InkWell(
-                onTap: () => _switchTargetLanguage(lang),
+    Widget buildPill(TranslationDirection d) {
+      final active = _settings.direction == d;
+      final accent = _accentForDirection(d);
+      return Expanded(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 3),
+          child: InkWell(
+            onTap: () => _switchDirection(d),
+            borderRadius: BorderRadius.circular(10),
+            child: Container(
+              padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 8),
+              decoration: BoxDecoration(
+                color: active ? accent.withAlpha(55) : const Color(0xFF11182E),
                 borderRadius: BorderRadius.circular(10),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 10),
-                  decoration: BoxDecoration(
-                    color: active ? accent.withAlpha(50) : const Color(0xFF11182E),
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(
-                      color: active ? accent : Colors.white10,
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        active ? Icons.check_circle_rounded : Icons.translate_rounded,
-                        size: 14,
-                        color: active ? accent : Colors.white38,
-                      ),
-                      const SizedBox(width: 6),
-                      Flexible(
-                        child: Text(
-                          '${lang.bengaliLabel} (${lang.shortChip})',
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w700,
-                            color: active ? Colors.white : Colors.white60,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+                border: Border.all(
+                  color: active ? accent : Colors.white10,
                 ),
               ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    d.bengaliLabel,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: active ? Colors.white : Colors.white70,
+                    ),
+                  ),
+                  Text(
+                    d.shortLabel,
+                    style: TextStyle(
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w600,
+                      color: active ? accent : Colors.white38,
+                    ),
+                  ),
+                ],
+              ),
             ),
-          );
-        }).toList(),
+          ),
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 2, 14, 4),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              buildPill(TranslationDirection.bnToEn),
+              buildPill(TranslationDirection.enToDe),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              buildPill(TranslationDirection.deToEn),
+              buildPill(TranslationDirection.deToBn),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -1125,7 +1180,7 @@ class _InterpreterHomePageState extends State<InterpreterHomePage> {
             textInputAction: TextInputAction.send,
             onSubmitted: (_) => _translateManual(),
             decoration: InputDecoration(
-              hintText: 'বাংলায় লিখেও অনুবাদ করতে পারেন...',
+              hintText: _settings.direction.source.manualInputHint,
               hintStyle: const TextStyle(fontSize: 13, color: Colors.white38),
               filled: true,
               fillColor: const Color(0xFF131B33),
@@ -1186,7 +1241,7 @@ class _InterpreterHomePageState extends State<InterpreterHomePage> {
                   onPressed: () {
                     final all = _history
                         .map((e) =>
-                            '[${e.formattedTime}] BN: ${e.bnText}\n${e.targetCode}: ${e.translatedText}')
+                            '[${e.formattedTime}] ${e.sourceCode}: ${e.sourceText}\n${e.targetCode}: ${e.translatedText}')
                         .join('\n\n');
                     _copyText(all, 'সব লগ');
                   },
@@ -1227,7 +1282,7 @@ class _InterpreterHomePageState extends State<InterpreterHomePage> {
                         Row(
                           children: [
                             Text(
-                              '${e.formattedTime} • ${e.modeLabel} • ${e.targetCode}',
+                              '${e.formattedTime} • ${e.modeLabel} • ${e.pairLabel}',
                               style: const TextStyle(fontSize: 10.5, color: Colors.white54),
                             ),
                             const Spacer(),
@@ -1238,7 +1293,7 @@ class _InterpreterHomePageState extends State<InterpreterHomePage> {
                           ],
                         ),
                         const SizedBox(height: 4),
-                        Text(e.bnText, style: const TextStyle(fontSize: 13.5)),
+                        Text(e.sourceText, style: const TextStyle(fontSize: 13.5)),
                         const SizedBox(height: 3),
                         Text(
                           e.translatedText,

@@ -29,19 +29,19 @@ class TranslatorService {
 
   Future<TranslationResult> translateFree(
     String text, {
-    TargetLanguage targetLanguage = TargetLanguage.english,
+    TranslationDirection direction = TranslationDirection.bnToEn,
   }) async {
     final cleaned = text.trim();
     if (cleaned.isEmpty) {
-      throw Exception('অনুবাদের জন্য কোনো বাংলা টেক্সট পাওয়া যায়নি।');
+      throw Exception('অনুবাদের জন্য কোনো টেক্সট পাওয়া যায়নি।');
     }
 
     // Primary: Google Translate free web endpoint
     try {
       final uri = Uri.https('translate.googleapis.com', '/translate_a/single', {
         'client': 'gtx',
-        'sl': 'bn',
-        'tl': targetLanguage.code,
+        'sl': direction.source.code,
+        'tl': direction.target.code,
         'dt': 't',
         'q': cleaned,
       });
@@ -69,7 +69,7 @@ class TranslatorService {
     try {
       final uri = Uri.https('api.mymemory.translated.net', '/get', {
         'q': cleaned,
-        'langpair': targetLanguage.myMemoryPair,
+        'langpair': direction.myMemoryPair,
       });
       final resp = await http.get(uri).timeout(const Duration(seconds: 10));
       if (resp.statusCode == 200) {
@@ -94,11 +94,11 @@ class TranslatorService {
     required String text,
     required String apiKey,
     required String model,
-    TargetLanguage targetLanguage = TargetLanguage.english,
+    TranslationDirection direction = TranslationDirection.bnToEn,
   }) async {
     final cleaned = text.trim();
     if (cleaned.isEmpty) {
-      throw Exception('অনুবাদের জন্য কোনো বাংলা টেক্সট পাওয়া যায়নি।');
+      throw Exception('অনুবাদের জন্য কোনো টেক্সট পাওয়া যায়নি।');
     }
     final key = sanitizeKey(apiKey);
     if (key.isEmpty) {
@@ -109,8 +109,9 @@ class TranslatorService {
       'generativelanguage.googleapis.com',
       '/v1beta/models/$modelName:generateContent',
     );
-    final targetName = targetLanguage.englishName;
-    final toneHint = targetLanguage == TargetLanguage.german
+    final sourceName = direction.source.englishName;
+    final targetName = direction.target.englishName;
+    final toneHint = direction.target == AppLanguage.german
         ? 'Use polite, natural standard German (prefer "Sie" for respectful address unless the context clearly calls for informal "du"). '
         : '';
     final body = {
@@ -118,8 +119,8 @@ class TranslatorService {
         'parts': [
           {
             'text':
-                'You are a simultaneous Bengali-to-$targetName interpreter. '
-                'Translate the user\'s spoken Bengali text into natural, accurate, '
+                'You are a simultaneous $sourceName-to-$targetName interpreter. '
+                'Translate the user\'s spoken $sourceName text into natural, accurate, '
                 'conversational $targetName. $toneHint'
                 'Output ONLY the $targetName translation—no '
                 'notes, no explanations, no transliteration, and no surrounding quotes. '
