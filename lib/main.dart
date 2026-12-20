@@ -893,6 +893,8 @@ class _InterpreterHomePageState extends State<InterpreterHomePage> {
     switch (d) {
       case TranslationDirection.bnToEn:
         return const Color(0xFF10B981);
+      case TranslationDirection.bnToDe:
+        return const Color(0xFFEC4899);
       case TranslationDirection.enToDe:
         return const Color(0xFF6366F1);
       case TranslationDirection.deToEn:
@@ -956,13 +958,19 @@ class _InterpreterHomePageState extends State<InterpreterHomePage> {
           Row(
             children: [
               buildPill(TranslationDirection.bnToEn),
-              buildPill(TranslationDirection.enToDe),
+              buildPill(TranslationDirection.bnToDe),
             ],
           ),
           const SizedBox(height: 6),
           Row(
             children: [
+              buildPill(TranslationDirection.enToDe),
               buildPill(TranslationDirection.deToEn),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Row(
+            children: [
               buildPill(TranslationDirection.deToBn),
             ],
           ),
