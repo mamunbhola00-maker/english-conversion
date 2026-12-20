@@ -21,6 +21,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
   late TextEditingController _apiKeyCtrl;
   late TextEditingController _liveModelCtrl;
   late TextEditingController _flashModelCtrl;
+  late TargetLanguage _targetLanguage;
   late String _voiceName;
   late String _dialect;
   late double _volume;
@@ -47,6 +48,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
     _apiKeyCtrl = TextEditingController(text: widget.initial.apiKey);
     _liveModelCtrl = TextEditingController(text: widget.initial.liveModel);
     _flashModelCtrl = TextEditingController(text: widget.initial.flashModel);
+    _targetLanguage = widget.initial.targetLanguage;
     _voiceName = widget.initial.voiceName;
     _dialect = widget.initial.dialect;
     _volume = widget.initial.volume;
@@ -82,6 +84,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
   void _save() {
     final updated = widget.initial.copyWith(
       apiKey: TranslatorService.sanitizeKey(_apiKeyCtrl.text),
+      targetLanguage: _targetLanguage,
       liveModel: _liveModelCtrl.text.trim().isEmpty
           ? AppSettings.defaultLiveModel
           : _liveModelCtrl.text.trim(),
@@ -215,11 +218,33 @@ class _SettingsSheetState extends State<SettingsSheet> {
               ],
             ),
             const SizedBox(height: 14),
+            DropdownButtonFormField<TargetLanguage>(
+              initialValue: _targetLanguage,
+              dropdownColor: const Color(0xFF16203D),
+              decoration: InputDecoration(
+                labelText: 'অনুবাদের ভাষা (বাংলা থেকে)',
+                filled: true,
+                fillColor: const Color(0xFF0B1020),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              items: TargetLanguage.values
+                  .map(
+                    (lang) => DropdownMenuItem<TargetLanguage>(
+                      value: lang,
+                      child: Text('${lang.bengaliLabel} (${lang.nativeName} - ${lang.shortChip})'),
+                    ),
+                  )
+                  .toList(),
+              onChanged: (val) => setState(() => _targetLanguage = val ?? TargetLanguage.english),
+            ),
+            const SizedBox(height: 12),
             DropdownButtonFormField<String>(
               initialValue: _voices.any((v) => v.$1 == _voiceName) ? _voiceName : '',
               dropdownColor: const Color(0xFF16203D),
               decoration: InputDecoration(
-                labelText: 'ইংরেজি ভয়েস (Live মোড)',
+                labelText: 'আউটপুট ভয়েস (Live মোড)',
                 filled: true,
                 fillColor: const Color(0xFF0B1020),
                 border: OutlineInputBorder(
@@ -285,7 +310,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
             ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('ইংরেজি বললে প্রতিধ্বনি (Echo Target)', style: TextStyle(fontSize: 13.5)),
+              title: const Text('লক্ষ্য ভাষায় বললে প্রতিধ্বনি (Echo Target)', style: TextStyle(fontSize: 13.5)),
               value: _echoTarget,
               onChanged: (v) => setState(() => _echoTarget = v),
             ),

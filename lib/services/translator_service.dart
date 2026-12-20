@@ -27,7 +27,10 @@ class TranslatorService {
     return raw.trim().replaceAll(RegExp(r'\s+'), '');
   }
 
-  Future<TranslationResult> translateFree(String text) async {
+  Future<TranslationResult> translateFree(
+    String text, {
+    TargetLanguage targetLanguage = TargetLanguage.english,
+  }) async {
     final cleaned = text.trim();
     if (cleaned.isEmpty) {
       throw Exception('অনুবাদের জন্য কোনো বাংলা টেক্সট পাওয়া যায়নি।');
@@ -38,7 +41,7 @@ class TranslatorService {
       final uri = Uri.https('translate.googleapis.com', '/translate_a/single', {
         'client': 'gtx',
         'sl': 'bn',
-        'tl': 'en',
+        'tl': targetLanguage.code,
         'dt': 't',
         'q': cleaned,
       });
@@ -66,7 +69,7 @@ class TranslatorService {
     try {
       final uri = Uri.https('api.mymemory.translated.net', '/get', {
         'q': cleaned,
-        'langpair': 'bn|en',
+        'langpair': targetLanguage.myMemoryPair,
       });
       final resp = await http.get(uri).timeout(const Duration(seconds: 10));
       if (resp.statusCode == 200) {
@@ -91,6 +94,7 @@ class TranslatorService {
     required String text,
     required String apiKey,
     required String model,
+    TargetLanguage targetLanguage = TargetLanguage.english,
   }) async {
     final cleaned = text.trim();
     if (cleaned.isEmpty) {
@@ -105,16 +109,21 @@ class TranslatorService {
       'generativelanguage.googleapis.com',
       '/v1beta/models/$modelName:generateContent',
     );
+    final targetName = targetLanguage.englishName;
+    final toneHint = targetLanguage == TargetLanguage.german
+        ? 'Use polite, natural standard German (prefer "Sie" for respectful address unless the context clearly calls for informal "du"). '
+        : '';
     final body = {
       'systemInstruction': {
         'parts': [
           {
             'text':
-                'You are a simultaneous Bengali-to-English interpreter. '
+                'You are a simultaneous Bengali-to-$targetName interpreter. '
                 'Translate the user\'s spoken Bengali text into natural, accurate, '
-                'conversational English. Output ONLY the English translation—no '
+                'conversational $targetName. $toneHint'
+                'Output ONLY the $targetName translation—no '
                 'notes, no explanations, no transliteration, and no surrounding quotes. '
-                'If the text is already in English, output it cleanly as-is.',
+                'If the text is already in $targetName, output it cleanly as-is.',
           }
         ],
       },

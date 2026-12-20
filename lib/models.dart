@@ -1,5 +1,76 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
+enum TargetLanguage { english, german }
+
+extension TargetLanguageX on TargetLanguage {
+  String get code {
+    switch (this) {
+      case TargetLanguage.english:
+        return 'en';
+      case TargetLanguage.german:
+        return 'de';
+    }
+  }
+
+  String get shortChip => code.toUpperCase();
+
+  String get englishName {
+    switch (this) {
+      case TargetLanguage.english:
+        return 'English';
+      case TargetLanguage.german:
+        return 'German';
+    }
+  }
+
+  String get nativeName {
+    switch (this) {
+      case TargetLanguage.english:
+        return 'English';
+      case TargetLanguage.german:
+        return 'Deutsch';
+    }
+  }
+
+  String get bengaliLabel {
+    switch (this) {
+      case TargetLanguage.english:
+        return 'ইংরেজি';
+      case TargetLanguage.german:
+        return 'জার্মান';
+    }
+  }
+
+  String get ttsLocale {
+    switch (this) {
+      case TargetLanguage.english:
+        return 'en-US';
+      case TargetLanguage.german:
+        return 'de-DE';
+    }
+  }
+
+  String get myMemoryPair => 'bn|$code';
+
+  String get placeholder {
+    switch (this) {
+      case TargetLanguage.english:
+        return 'Your English translation will appear and speak here...';
+      case TargetLanguage.german:
+        return 'Ihre deutsche Übersetzung erscheint und wird hier gesprochen...';
+    }
+  }
+
+  static TargetLanguage fromCode(String? value) {
+    switch (value) {
+      case 'de':
+        return TargetLanguage.german;
+      default:
+        return TargetLanguage.english;
+    }
+  }
+}
+
 enum InterpreterMode { live, flash, free }
 
 extension InterpreterModeX on InterpreterMode {
@@ -42,6 +113,7 @@ extension InterpreterModeX on InterpreterMode {
 class AppSettings {
   static const _kApiKey = 'api_key';
   static const _kMode = 'mode';
+  static const _kTargetLanguage = 'target_language';
   static const _kLiveModel = 'live_model';
   static const _kFlashModel = 'flash_model';
   static const _kVoiceName = 'voice_name';
@@ -56,6 +128,7 @@ class AppSettings {
 
   final String apiKey;
   final InterpreterMode mode;
+  final TargetLanguage targetLanguage;
   final String liveModel;
   final String flashModel;
   final String voiceName;
@@ -68,6 +141,7 @@ class AppSettings {
   const AppSettings({
     this.apiKey = '',
     this.mode = InterpreterMode.free,
+    this.targetLanguage = TargetLanguage.english,
     this.liveModel = defaultLiveModel,
     this.flashModel = defaultFlashModel,
     this.voiceName = '',
@@ -81,6 +155,7 @@ class AppSettings {
   AppSettings copyWith({
     String? apiKey,
     InterpreterMode? mode,
+    TargetLanguage? targetLanguage,
     String? liveModel,
     String? flashModel,
     String? voiceName,
@@ -93,6 +168,7 @@ class AppSettings {
     return AppSettings(
       apiKey: apiKey ?? this.apiKey,
       mode: mode ?? this.mode,
+      targetLanguage: targetLanguage ?? this.targetLanguage,
       liveModel: liveModel ?? this.liveModel,
       flashModel: flashModel ?? this.flashModel,
       voiceName: voiceName ?? this.voiceName,
@@ -111,11 +187,13 @@ class AppSettings {
     final mode = savedMode != null
         ? InterpreterModeX.fromId(savedMode)
         : (key.isNotEmpty ? InterpreterMode.live : InterpreterMode.free);
+    final targetLanguage = TargetLanguageX.fromCode(prefs.getString(_kTargetLanguage));
     final savedLiveModel = (prefs.getString(_kLiveModel) ?? '').trim();
     final savedFlashModel = (prefs.getString(_kFlashModel) ?? '').trim();
     return AppSettings(
       apiKey: key,
       mode: mode,
+      targetLanguage: targetLanguage,
       liveModel: savedLiveModel.isEmpty ? defaultLiveModel : savedLiveModel,
       flashModel: savedFlashModel.isEmpty ? defaultFlashModel : savedFlashModel,
       voiceName: prefs.getString(_kVoiceName) ?? '',
@@ -131,6 +209,7 @@ class AppSettings {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_kApiKey, apiKey.trim());
     await prefs.setString(_kMode, mode.id);
+    await prefs.setString(_kTargetLanguage, targetLanguage.code);
     await prefs.setString(_kLiveModel, liveModel.trim());
     await prefs.setString(_kFlashModel, flashModel.trim());
     await prefs.setString(_kVoiceName, voiceName);
@@ -145,14 +224,16 @@ class AppSettings {
 class TranslationEntry {
   final DateTime timestamp;
   final String bnText;
-  final String enText;
+  final String translatedText;
   final String modeLabel;
+  final String targetCode;
 
   const TranslationEntry({
     required this.timestamp,
     required this.bnText,
-    required this.enText,
+    required this.translatedText,
     required this.modeLabel,
+    required this.targetCode,
   });
 
   String get formattedTime {
