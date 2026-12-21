@@ -40,8 +40,8 @@ class TranslatorService {
     try {
       final uri = Uri.https('translate.googleapis.com', '/translate_a/single', {
         'client': 'gtx',
-        'sl': direction.source.code,
-        'tl': direction.target.code,
+        'sl': direction.source.translateApiCode,
+        'tl': direction.target.translateApiCode,
         'dt': 't',
         'q': cleaned,
       });
@@ -112,10 +112,14 @@ class TranslatorService {
     final sourceName = direction.source.englishName;
     final targetName = direction.target.englishName;
     final toneHint = switch (direction.target) {
+      AppLanguage.australianEnglish =>
+        'Use natural, everyday Australian English spelling and phrasing (for example, colour, centre, natural Aussie tone without exaggerating slang). ',
       AppLanguage.german =>
         'Use polite, natural standard German (prefer "Sie" for respectful address unless the context clearly calls for informal "du"). ',
       AppLanguage.arabic =>
         'Use clear, natural, polite Modern Standard Arabic. ',
+      AppLanguage.chinese =>
+        'Use clear, natural, polite Simplified Mandarin Chinese (简体中文). ',
       _ => '',
     };
     final body = {

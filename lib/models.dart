@@ -1,6 +1,14 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
-enum AppLanguage { bengali, english, german, arabic }
+enum AppLanguage {
+  bengali,
+  english,
+  australianEnglish,
+  german,
+  arabic,
+  chinese,
+  hindi,
+}
 
 extension AppLanguageX on AppLanguage {
   String get code {
@@ -8,15 +16,37 @@ extension AppLanguageX on AppLanguage {
       case AppLanguage.bengali:
         return 'bn';
       case AppLanguage.english:
+      case AppLanguage.australianEnglish:
         return 'en';
       case AppLanguage.german:
         return 'de';
       case AppLanguage.arabic:
         return 'ar';
+      case AppLanguage.chinese:
+        return 'zh';
+      case AppLanguage.hindi:
+        return 'hi';
     }
   }
 
-  String get shortChip => code.toUpperCase();
+  /// Language code for Google Translate free endpoint & MyMemory API.
+  String get translateApiCode {
+    switch (this) {
+      case AppLanguage.chinese:
+        return 'zh-CN';
+      default:
+        return code;
+    }
+  }
+
+  String get shortChip {
+    switch (this) {
+      case AppLanguage.australianEnglish:
+        return 'EN-AU';
+      default:
+        return code.toUpperCase();
+    }
+  }
 
   bool get isRtl => this == AppLanguage.arabic;
 
@@ -26,10 +56,16 @@ extension AppLanguageX on AppLanguage {
         return 'Bengali';
       case AppLanguage.english:
         return 'English';
+      case AppLanguage.australianEnglish:
+        return 'Australian English';
       case AppLanguage.german:
         return 'German';
       case AppLanguage.arabic:
         return 'Arabic';
+      case AppLanguage.chinese:
+        return 'Mandarin Chinese';
+      case AppLanguage.hindi:
+        return 'Hindi';
     }
   }
 
@@ -39,10 +75,16 @@ extension AppLanguageX on AppLanguage {
         return 'বাংলা';
       case AppLanguage.english:
         return 'English';
+      case AppLanguage.australianEnglish:
+        return 'English (AU)';
       case AppLanguage.german:
         return 'Deutsch';
       case AppLanguage.arabic:
         return 'العربية';
+      case AppLanguage.chinese:
+        return '中文';
+      case AppLanguage.hindi:
+        return 'हिन्दी';
     }
   }
 
@@ -52,10 +94,16 @@ extension AppLanguageX on AppLanguage {
         return 'বাংলা';
       case AppLanguage.english:
         return 'ইংরেজি';
+      case AppLanguage.australianEnglish:
+        return 'অস্ট্রেলিয়ান ইংরেজি';
       case AppLanguage.german:
         return 'জার্মান';
       case AppLanguage.arabic:
         return 'আরবি';
+      case AppLanguage.chinese:
+        return 'চাইনিজ';
+      case AppLanguage.hindi:
+        return 'হিন্দি';
     }
   }
 
@@ -65,10 +113,16 @@ extension AppLanguageX on AppLanguage {
         return 'bn-BD';
       case AppLanguage.english:
         return 'en-US';
+      case AppLanguage.australianEnglish:
+        return 'en-AU';
       case AppLanguage.german:
         return 'de-DE';
       case AppLanguage.arabic:
         return 'ar-SA';
+      case AppLanguage.chinese:
+        return 'zh-CN';
+      case AppLanguage.hindi:
+        return 'hi-IN';
     }
   }
 
@@ -78,10 +132,16 @@ extension AppLanguageX on AppLanguage {
         return 'বাংলায় বলুন';
       case AppLanguage.english:
         return 'ইংরেজিতে বলুন';
+      case AppLanguage.australianEnglish:
+        return 'অস্ট্রেলিয়ান ইংরেজিতে বলুন';
       case AppLanguage.german:
         return 'জার্মানে বলুন';
       case AppLanguage.arabic:
         return 'আরবিতে বলুন';
+      case AppLanguage.chinese:
+        return 'চাইনিজে বলুন';
+      case AppLanguage.hindi:
+        return 'হিন্দিতে বলুন';
     }
   }
 
@@ -90,11 +150,16 @@ extension AppLanguageX on AppLanguage {
       case AppLanguage.bengali:
         return 'নিচের মাইক্রোফোন বাটনে ট্যাপ করে বাংলায় কথা বলুন...';
       case AppLanguage.english:
+      case AppLanguage.australianEnglish:
         return 'Tap the mic button below and speak in English...';
       case AppLanguage.german:
         return 'Tippen Sie unten auf das Mikrofon und sprechen Sie auf Deutsch...';
       case AppLanguage.arabic:
         return 'اضغط على زر الميكروفون أدناه وتحدث باللغة العربية...';
+      case AppLanguage.chinese:
+        return '点击下方麦克风按钮并用中文说话...';
+      case AppLanguage.hindi:
+        return 'नीचे माइक बटन दबाएँ और हिंदी में बोलें...';
     }
   }
 
@@ -104,10 +169,16 @@ extension AppLanguageX on AppLanguage {
         return 'আপনার বাংলা অনুবাদ এখানে দেখাবে এবং পড়ে শোনাবে...';
       case AppLanguage.english:
         return 'Your English translation will appear and speak here...';
+      case AppLanguage.australianEnglish:
+        return 'Your Australian English translation will appear and speak here...';
       case AppLanguage.german:
         return 'Ihre deutsche Übersetzung erscheint und wird hier gesprochen...';
       case AppLanguage.arabic:
         return 'ستظهر الترجمة العربية هنا وسيتم نطقها تلقائياً...';
+      case AppLanguage.chinese:
+        return '您的中文翻译将在此显示并自动朗读...';
+      case AppLanguage.hindi:
+        return 'आपका हिंदी अनुवाद यहाँ दिखेगा और सुनाई देगा...';
     }
   }
 
@@ -117,19 +188,28 @@ extension AppLanguageX on AppLanguage {
         return 'বাংলায় লিখেও অনুবাদ করতে পারেন...';
       case AppLanguage.english:
         return 'ইংরেজিতে লিখেও অনুবাদ করতে পারেন...';
+      case AppLanguage.australianEnglish:
+        return 'অস্ট্রেলিয়ান ইংরেজিতে লিখেও অনুবাদ করতে পারেন...';
       case AppLanguage.german:
         return 'জার্মানে লিখেও অনুবাদ করতে পারেন...';
       case AppLanguage.arabic:
         return 'আরবিতে লিখেও অনুবাদ করতে পারেন...';
+      case AppLanguage.chinese:
+        return 'চাইনিজে লিখেও অনুবাদ করতে পারেন...';
+      case AppLanguage.hindi:
+        return 'হিন্দিতে লিখেও অনুবাদ করতে পারেন...';
     }
   }
 }
 
 enum TranslationDirection {
   bnToEn,
+  bnToEnAu,
   bnToDe,
   bnToAr,
+  bnToZh,
   arToBn,
+  hiToBn,
   enToBn,
   enToDe,
   deToBn,
@@ -141,12 +221,18 @@ extension TranslationDirectionX on TranslationDirection {
     switch (this) {
       case TranslationDirection.bnToEn:
         return 'bn_en';
+      case TranslationDirection.bnToEnAu:
+        return 'bn_en_au';
       case TranslationDirection.bnToDe:
         return 'bn_de';
       case TranslationDirection.bnToAr:
         return 'bn_ar';
+      case TranslationDirection.bnToZh:
+        return 'bn_zh';
       case TranslationDirection.arToBn:
         return 'ar_bn';
+      case TranslationDirection.hiToBn:
+        return 'hi_bn';
       case TranslationDirection.enToBn:
         return 'en_bn';
       case TranslationDirection.enToDe:
@@ -161,11 +247,15 @@ extension TranslationDirectionX on TranslationDirection {
   AppLanguage get source {
     switch (this) {
       case TranslationDirection.bnToEn:
+      case TranslationDirection.bnToEnAu:
       case TranslationDirection.bnToDe:
       case TranslationDirection.bnToAr:
+      case TranslationDirection.bnToZh:
         return AppLanguage.bengali;
       case TranslationDirection.arToBn:
         return AppLanguage.arabic;
+      case TranslationDirection.hiToBn:
+        return AppLanguage.hindi;
       case TranslationDirection.enToBn:
       case TranslationDirection.enToDe:
         return AppLanguage.english;
@@ -180,12 +270,17 @@ extension TranslationDirectionX on TranslationDirection {
       case TranslationDirection.bnToEn:
       case TranslationDirection.deToEn:
         return AppLanguage.english;
+      case TranslationDirection.bnToEnAu:
+        return AppLanguage.australianEnglish;
       case TranslationDirection.bnToDe:
       case TranslationDirection.enToDe:
         return AppLanguage.german;
       case TranslationDirection.bnToAr:
         return AppLanguage.arabic;
+      case TranslationDirection.bnToZh:
+        return AppLanguage.chinese;
       case TranslationDirection.arToBn:
+      case TranslationDirection.hiToBn:
       case TranslationDirection.enToBn:
       case TranslationDirection.deToBn:
         return AppLanguage.bengali;
@@ -196,7 +291,7 @@ extension TranslationDirectionX on TranslationDirection {
 
   String get bengaliLabel => '${source.bengaliLabel} → ${target.bengaliLabel}';
 
-  String get myMemoryPair => '${source.code}|${target.code}';
+  String get myMemoryPair => '${source.translateApiCode}|${target.translateApiCode}';
 
   String sttLocale(String bengaliDialect) {
     switch (source) {
@@ -204,21 +299,33 @@ extension TranslationDirectionX on TranslationDirection {
         return bengaliDialect;
       case AppLanguage.english:
         return 'en_US';
+      case AppLanguage.australianEnglish:
+        return 'en_AU';
       case AppLanguage.german:
         return 'de_DE';
       case AppLanguage.arabic:
         return 'ar_SA';
+      case AppLanguage.chinese:
+        return 'zh_CN';
+      case AppLanguage.hindi:
+        return 'hi_IN';
     }
   }
 
   static TranslationDirection fromId(String? value) {
     switch (value) {
+      case 'bn_en_au':
+        return TranslationDirection.bnToEnAu;
       case 'bn_de':
         return TranslationDirection.bnToDe;
       case 'bn_ar':
         return TranslationDirection.bnToAr;
+      case 'bn_zh':
+        return TranslationDirection.bnToZh;
       case 'ar_bn':
         return TranslationDirection.arToBn;
+      case 'hi_bn':
+        return TranslationDirection.hiToBn;
       case 'en_bn':
         return TranslationDirection.enToBn;
       case 'en_de':

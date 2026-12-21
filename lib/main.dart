@@ -24,7 +24,7 @@ class BnEnInterpreterApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'BN ↔ EN ↔ DE ↔ AR Live Interpreter',
+      title: 'Live Voice Interpreter',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         brightness: Brightness.dark,
@@ -886,10 +886,16 @@ class _InterpreterHomePageState extends State<InterpreterHomePage> {
         return const Color(0xFF10B981);
       case AppLanguage.english:
         return const Color(0xFF6366F1);
+      case AppLanguage.australianEnglish:
+        return const Color(0xFF38BDF8);
       case AppLanguage.german:
         return const Color(0xFFF59E0B);
       case AppLanguage.arabic:
         return const Color(0xFF22C55E);
+      case AppLanguage.chinese:
+        return const Color(0xFFEF4444);
+      case AppLanguage.hindi:
+        return const Color(0xFFF97316);
     }
   }
 
@@ -897,12 +903,18 @@ class _InterpreterHomePageState extends State<InterpreterHomePage> {
     switch (d) {
       case TranslationDirection.bnToEn:
         return const Color(0xFF10B981);
+      case TranslationDirection.bnToEnAu:
+        return const Color(0xFF38BDF8);
       case TranslationDirection.bnToDe:
         return const Color(0xFFEC4899);
       case TranslationDirection.bnToAr:
         return const Color(0xFF22C55E);
+      case TranslationDirection.bnToZh:
+        return const Color(0xFFEF4444);
       case TranslationDirection.arToBn:
         return const Color(0xFF84CC16);
+      case TranslationDirection.hiToBn:
+        return const Color(0xFFF97316);
       case TranslationDirection.enToBn:
         return const Color(0xFF14B8A6);
       case TranslationDirection.enToDe:
@@ -912,6 +924,18 @@ class _InterpreterHomePageState extends State<InterpreterHomePage> {
       case TranslationDirection.deToEn:
         return const Color(0xFFF59E0B);
     }
+  }
+
+  String _toBengaliDigits(int value) {
+    const digits = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+    return value
+        .toString()
+        .split('')
+        .map((c) {
+          final i = int.tryParse(c);
+          return i != null ? digits[i] : c;
+        })
+        .join();
   }
 
   Future<void> _openLanguagePicker() async {
@@ -945,10 +969,10 @@ class _InterpreterHomePageState extends State<InterpreterHomePage> {
                 children: [
                   const Icon(Icons.translate_rounded, color: Color(0xFF10B981), size: 20),
                   const SizedBox(width: 8),
-                  const Expanded(
+                  Expanded(
                     child: Text(
-                      'অনুবাদের ভাষা বাছাই করুন (৮টি)',
-                      style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700),
+                      'অনুবাদের ভাষা বাছাই করুন (${_toBengaliDigits(TranslationDirection.values.length)}টি)',
+                      style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700),
                     ),
                   ),
                   IconButton(
@@ -1074,7 +1098,7 @@ class _InterpreterHomePageState extends State<InterpreterHomePage> {
                     ),
                   ),
                   Text(
-                    'সব ৮টি',
+                    'সব ${_toBengaliDigits(TranslationDirection.values.length)}টি',
                     style: TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w600,
