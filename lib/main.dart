@@ -890,8 +890,12 @@ class _InterpreterHomePageState extends State<InterpreterHomePage> {
         return const Color(0xFF38BDF8);
       case AppLanguage.german:
         return const Color(0xFFF59E0B);
+      case AppLanguage.french:
+        return const Color(0xFF60A5FA);
       case AppLanguage.arabic:
         return const Color(0xFF22C55E);
+      case AppLanguage.urdu:
+        return const Color(0xFF34D399);
       case AppLanguage.chinese:
         return const Color(0xFFEF4444);
       case AppLanguage.hindi:
@@ -907,18 +911,26 @@ class _InterpreterHomePageState extends State<InterpreterHomePage> {
         return const Color(0xFF38BDF8);
       case TranslationDirection.bnToDe:
         return const Color(0xFFEC4899);
+      case TranslationDirection.bnToFr:
+        return const Color(0xFF60A5FA);
       case TranslationDirection.bnToAr:
         return const Color(0xFF22C55E);
       case TranslationDirection.bnToZh:
         return const Color(0xFFEF4444);
       case TranslationDirection.arToBn:
         return const Color(0xFF84CC16);
+      case TranslationDirection.urToBn:
+        return const Color(0xFF34D399);
       case TranslationDirection.hiToBn:
         return const Color(0xFFF97316);
       case TranslationDirection.enToBn:
         return const Color(0xFF14B8A6);
       case TranslationDirection.enToDe:
         return const Color(0xFF6366F1);
+      case TranslationDirection.enToFr:
+        return const Color(0xFF818CF8);
+      case TranslationDirection.frToEn:
+        return const Color(0xFFA78BFA);
       case TranslationDirection.deToBn:
         return const Color(0xFF06B6D4);
       case TranslationDirection.deToEn:
@@ -1498,17 +1510,19 @@ class _InterpreterHomePageState extends State<InterpreterHomePage> {
                         const SizedBox(height: 4),
                         Text(
                           e.sourceText,
-                          textDirection: e.sourceCode == 'AR'
-                              ? TextDirection.rtl
-                              : TextDirection.ltr,
+                          textDirection:
+                              (e.sourceCode == 'AR' || e.sourceCode == 'UR')
+                                  ? TextDirection.rtl
+                                  : TextDirection.ltr,
                           style: const TextStyle(fontSize: 13.5),
                         ),
                         const SizedBox(height: 3),
                         Text(
                           e.translatedText,
-                          textDirection: e.targetCode == 'AR'
-                              ? TextDirection.rtl
-                              : TextDirection.ltr,
+                          textDirection:
+                              (e.targetCode == 'AR' || e.targetCode == 'UR')
+                                  ? TextDirection.rtl
+                                  : TextDirection.ltr,
                           style: const TextStyle(
                             fontSize: 13.5,
                             color: Color(0xFFA5B4FC),

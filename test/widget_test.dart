@@ -4,18 +4,18 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  testWidgets('Interpreter opens scrollable picker and switches new pairs', (tester) async {
+  testWidgets('Interpreter opens scrollable picker and switches all 15 pairs', (tester) async {
     SharedPreferences.setMockInitialValues({});
     await tester.pumpWidget(const BnEnInterpreterApp());
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
 
-    expect(find.text('সব ১১টি'), findsOneWidget);
+    expect(find.text('সব ১৫টি'), findsOneWidget);
     expect(find.text('Developed By Mamun Golder'), findsOneWidget);
     expect(find.byIcon(Icons.settings_rounded), findsOneWidget);
 
     Future<void> pickFromSheet(String label) async {
-      await tester.tap(find.text('সব ১১টি'));
+      await tester.tap(find.text('সব ১৫টি'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       final sheetList = find.byType(ListView).last;
@@ -30,20 +30,26 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
     }
 
-    // Pick বাংলা → অস্ট্রেলিয়ান ইংরেজি
-    await pickFromSheet('বাংলা → অস্ট্রেলিয়ান ইংরেজি');
-    expect(find.text('EN-AU'), findsOneWidget);
-    expect(find.text('English (AU) (অস্ট্রেলিয়ান ইংরেজি)'), findsOneWidget);
+    // Pick বাংলা → ফরাসি
+    await pickFromSheet('বাংলা → ফরাসি');
+    expect(find.text('FR'), findsOneWidget);
+    expect(find.text('Français (ফরাসি)'), findsOneWidget);
 
-    // Pick বাংলা → চাইনিজ
-    await pickFromSheet('বাংলা → চাইনিজ');
-    expect(find.text('ZH'), findsOneWidget);
-    expect(find.text('中文 (চাইনিজ)'), findsOneWidget);
-
-    // Pick হিন্দি → বাংলা
-    await pickFromSheet('হিন্দি → বাংলা');
-    expect(find.text('HI'), findsOneWidget);
+    // Pick উর্দু (পাকিস্তান) → বাংলা
+    await pickFromSheet('উর্দু (পাকিস্তান) → বাংলা');
+    expect(find.text('UR'), findsOneWidget);
     expect(find.text('BN'), findsOneWidget);
-    expect(find.text('हिन्दी (আপনার কথা)'), findsOneWidget);
+    expect(find.text('اردو (আপনার কথা)'), findsOneWidget);
+
+    // Pick ইংরেজি → ফরাসি
+    await pickFromSheet('ইংরেজি → ফরাসি');
+    expect(find.text('EN'), findsOneWidget);
+    expect(find.text('FR'), findsOneWidget);
+
+    // Pick ফরাসি → ইংরেজি
+    await pickFromSheet('ফরাসি → ইংরেজি');
+    expect(find.text('FR'), findsOneWidget);
+    expect(find.text('EN'), findsOneWidget);
+    expect(find.text('Français (আপনার কথা)'), findsOneWidget);
   });
 }

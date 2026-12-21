@@ -5,7 +5,9 @@ enum AppLanguage {
   english,
   australianEnglish,
   german,
+  french,
   arabic,
+  urdu,
   chinese,
   hindi,
 }
@@ -20,8 +22,12 @@ extension AppLanguageX on AppLanguage {
         return 'en';
       case AppLanguage.german:
         return 'de';
+      case AppLanguage.french:
+        return 'fr';
       case AppLanguage.arabic:
         return 'ar';
+      case AppLanguage.urdu:
+        return 'ur';
       case AppLanguage.chinese:
         return 'zh';
       case AppLanguage.hindi:
@@ -48,7 +54,7 @@ extension AppLanguageX on AppLanguage {
     }
   }
 
-  bool get isRtl => this == AppLanguage.arabic;
+  bool get isRtl => this == AppLanguage.arabic || this == AppLanguage.urdu;
 
   String get englishName {
     switch (this) {
@@ -60,8 +66,12 @@ extension AppLanguageX on AppLanguage {
         return 'Australian English';
       case AppLanguage.german:
         return 'German';
+      case AppLanguage.french:
+        return 'French';
       case AppLanguage.arabic:
         return 'Arabic';
+      case AppLanguage.urdu:
+        return 'Urdu';
       case AppLanguage.chinese:
         return 'Mandarin Chinese';
       case AppLanguage.hindi:
@@ -79,8 +89,12 @@ extension AppLanguageX on AppLanguage {
         return 'English (AU)';
       case AppLanguage.german:
         return 'Deutsch';
+      case AppLanguage.french:
+        return 'Français';
       case AppLanguage.arabic:
         return 'العربية';
+      case AppLanguage.urdu:
+        return 'اردو';
       case AppLanguage.chinese:
         return '中文';
       case AppLanguage.hindi:
@@ -98,8 +112,12 @@ extension AppLanguageX on AppLanguage {
         return 'অস্ট্রেলিয়ান ইংরেজি';
       case AppLanguage.german:
         return 'জার্মান';
+      case AppLanguage.french:
+        return 'ফরাসি';
       case AppLanguage.arabic:
         return 'আরবি';
+      case AppLanguage.urdu:
+        return 'উর্দু (পাকিস্তান)';
       case AppLanguage.chinese:
         return 'চাইনিজ';
       case AppLanguage.hindi:
@@ -117,8 +135,12 @@ extension AppLanguageX on AppLanguage {
         return 'en-AU';
       case AppLanguage.german:
         return 'de-DE';
+      case AppLanguage.french:
+        return 'fr-FR';
       case AppLanguage.arabic:
         return 'ar-SA';
+      case AppLanguage.urdu:
+        return 'ur-PK';
       case AppLanguage.chinese:
         return 'zh-CN';
       case AppLanguage.hindi:
@@ -136,8 +158,12 @@ extension AppLanguageX on AppLanguage {
         return 'অস্ট্রেলিয়ান ইংরেজিতে বলুন';
       case AppLanguage.german:
         return 'জার্মানে বলুন';
+      case AppLanguage.french:
+        return 'ফরাসিতে বলুন';
       case AppLanguage.arabic:
         return 'আরবিতে বলুন';
+      case AppLanguage.urdu:
+        return 'উর্দুতে বলুন';
       case AppLanguage.chinese:
         return 'চাইনিজে বলুন';
       case AppLanguage.hindi:
@@ -154,8 +180,12 @@ extension AppLanguageX on AppLanguage {
         return 'Tap the mic button below and speak in English...';
       case AppLanguage.german:
         return 'Tippen Sie unten auf das Mikrofon und sprechen Sie auf Deutsch...';
+      case AppLanguage.french:
+        return 'Appuyez sur le micro ci-dessous et parlez en français...';
       case AppLanguage.arabic:
         return 'اضغط على زر الميكروفون أدناه وتحدث باللغة العربية...';
+      case AppLanguage.urdu:
+        return 'نیچے مائیک بٹن پر ٹیپ کریں اور اردو میں بولیں...';
       case AppLanguage.chinese:
         return '点击下方麦克风按钮并用中文说话...';
       case AppLanguage.hindi:
@@ -173,8 +203,12 @@ extension AppLanguageX on AppLanguage {
         return 'Your Australian English translation will appear and speak here...';
       case AppLanguage.german:
         return 'Ihre deutsche Übersetzung erscheint und wird hier gesprochen...';
+      case AppLanguage.french:
+        return 'Votre traduction française apparaîtra et sera lue ici...';
       case AppLanguage.arabic:
         return 'ستظهر الترجمة العربية هنا وسيتم نطقها تلقائياً...';
+      case AppLanguage.urdu:
+        return 'آپ کا اردو ترجمہ یہاں نظر آئے گا اور خود بخود سنایا جائے گا...';
       case AppLanguage.chinese:
         return '您的中文翻译将在此显示并自动朗读...';
       case AppLanguage.hindi:
@@ -192,8 +226,12 @@ extension AppLanguageX on AppLanguage {
         return 'অস্ট্রেলিয়ান ইংরেজিতে লিখেও অনুবাদ করতে পারেন...';
       case AppLanguage.german:
         return 'জার্মানে লিখেও অনুবাদ করতে পারেন...';
+      case AppLanguage.french:
+        return 'ফরাসিতে লিখেও অনুবাদ করতে পারেন...';
       case AppLanguage.arabic:
         return 'আরবিতে লিখেও অনুবাদ করতে পারেন...';
+      case AppLanguage.urdu:
+        return 'উর্দুতে লিখেও অনুবাদ করতে পারেন...';
       case AppLanguage.chinese:
         return 'চাইনিজে লিখেও অনুবাদ করতে পারেন...';
       case AppLanguage.hindi:
@@ -206,12 +244,16 @@ enum TranslationDirection {
   bnToEn,
   bnToEnAu,
   bnToDe,
+  bnToFr,
   bnToAr,
   bnToZh,
   arToBn,
+  urToBn,
   hiToBn,
   enToBn,
   enToDe,
+  enToFr,
+  frToEn,
   deToBn,
   deToEn,
 }
@@ -225,18 +267,26 @@ extension TranslationDirectionX on TranslationDirection {
         return 'bn_en_au';
       case TranslationDirection.bnToDe:
         return 'bn_de';
+      case TranslationDirection.bnToFr:
+        return 'bn_fr';
       case TranslationDirection.bnToAr:
         return 'bn_ar';
       case TranslationDirection.bnToZh:
         return 'bn_zh';
       case TranslationDirection.arToBn:
         return 'ar_bn';
+      case TranslationDirection.urToBn:
+        return 'ur_bn';
       case TranslationDirection.hiToBn:
         return 'hi_bn';
       case TranslationDirection.enToBn:
         return 'en_bn';
       case TranslationDirection.enToDe:
         return 'en_de';
+      case TranslationDirection.enToFr:
+        return 'en_fr';
+      case TranslationDirection.frToEn:
+        return 'fr_en';
       case TranslationDirection.deToBn:
         return 'de_bn';
       case TranslationDirection.deToEn:
@@ -249,16 +299,22 @@ extension TranslationDirectionX on TranslationDirection {
       case TranslationDirection.bnToEn:
       case TranslationDirection.bnToEnAu:
       case TranslationDirection.bnToDe:
+      case TranslationDirection.bnToFr:
       case TranslationDirection.bnToAr:
       case TranslationDirection.bnToZh:
         return AppLanguage.bengali;
       case TranslationDirection.arToBn:
         return AppLanguage.arabic;
+      case TranslationDirection.urToBn:
+        return AppLanguage.urdu;
       case TranslationDirection.hiToBn:
         return AppLanguage.hindi;
       case TranslationDirection.enToBn:
       case TranslationDirection.enToDe:
+      case TranslationDirection.enToFr:
         return AppLanguage.english;
+      case TranslationDirection.frToEn:
+        return AppLanguage.french;
       case TranslationDirection.deToEn:
       case TranslationDirection.deToBn:
         return AppLanguage.german;
@@ -268,6 +324,7 @@ extension TranslationDirectionX on TranslationDirection {
   AppLanguage get target {
     switch (this) {
       case TranslationDirection.bnToEn:
+      case TranslationDirection.frToEn:
       case TranslationDirection.deToEn:
         return AppLanguage.english;
       case TranslationDirection.bnToEnAu:
@@ -275,11 +332,15 @@ extension TranslationDirectionX on TranslationDirection {
       case TranslationDirection.bnToDe:
       case TranslationDirection.enToDe:
         return AppLanguage.german;
+      case TranslationDirection.bnToFr:
+      case TranslationDirection.enToFr:
+        return AppLanguage.french;
       case TranslationDirection.bnToAr:
         return AppLanguage.arabic;
       case TranslationDirection.bnToZh:
         return AppLanguage.chinese;
       case TranslationDirection.arToBn:
+      case TranslationDirection.urToBn:
       case TranslationDirection.hiToBn:
       case TranslationDirection.enToBn:
       case TranslationDirection.deToBn:
@@ -303,8 +364,12 @@ extension TranslationDirectionX on TranslationDirection {
         return 'en_AU';
       case AppLanguage.german:
         return 'de_DE';
+      case AppLanguage.french:
+        return 'fr_FR';
       case AppLanguage.arabic:
         return 'ar_SA';
+      case AppLanguage.urdu:
+        return 'ur_PK';
       case AppLanguage.chinese:
         return 'zh_CN';
       case AppLanguage.hindi:
@@ -318,18 +383,26 @@ extension TranslationDirectionX on TranslationDirection {
         return TranslationDirection.bnToEnAu;
       case 'bn_de':
         return TranslationDirection.bnToDe;
+      case 'bn_fr':
+        return TranslationDirection.bnToFr;
       case 'bn_ar':
         return TranslationDirection.bnToAr;
       case 'bn_zh':
         return TranslationDirection.bnToZh;
       case 'ar_bn':
         return TranslationDirection.arToBn;
+      case 'ur_bn':
+        return TranslationDirection.urToBn;
       case 'hi_bn':
         return TranslationDirection.hiToBn;
       case 'en_bn':
         return TranslationDirection.enToBn;
       case 'en_de':
         return TranslationDirection.enToDe;
+      case 'en_fr':
+        return TranslationDirection.enToFr;
+      case 'fr_en':
+        return TranslationDirection.frToEn;
       case 'de_en':
         return TranslationDirection.deToEn;
       case 'de_bn':

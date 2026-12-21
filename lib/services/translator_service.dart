@@ -116,6 +116,8 @@ class TranslatorService {
         'Use natural, everyday Australian English spelling and phrasing (for example, colour, centre, natural Aussie tone without exaggerating slang). ',
       AppLanguage.german =>
         'Use polite, natural standard German (prefer "Sie" for respectful address unless the context clearly calls for informal "du"). ',
+      AppLanguage.french =>
+        'Use polite, natural standard French (prefer "vous" for respectful address unless the context clearly calls for informal "tu"). ',
       AppLanguage.arabic =>
         'Use clear, natural, polite Modern Standard Arabic. ',
       AppLanguage.chinese =>
