@@ -414,34 +414,11 @@ extension TranslationDirectionX on TranslationDirection {
 
   String get bengaliLabel => '${source.bengaliLabel} → ${target.bengaliLabel}';
 
-  String get myMemoryPair => '${source.translateApiCode}|${target.translateApiCode}';
+  String get myMemoryPair => pair.myMemoryPair;
 
-  String sttLocale(String bengaliDialect) {
-    switch (source) {
-      case AppLanguage.bengali:
-        return bengaliDialect;
-      case AppLanguage.english:
-        return 'en_US';
-      case AppLanguage.australianEnglish:
-        return 'en_AU';
-      case AppLanguage.german:
-        return 'de_DE';
-      case AppLanguage.french:
-        return 'fr_FR';
-      case AppLanguage.arabic:
-        return 'ar_SA';
-      case AppLanguage.urdu:
-        return 'ur_PK';
-      case AppLanguage.malay:
-        return 'ms_MY';
-      case AppLanguage.thai:
-        return 'th_TH';
-      case AppLanguage.chinese:
-        return 'zh_CN';
-      case AppLanguage.hindi:
-        return 'hi_IN';
-    }
-  }
+  LanguagePair get pair => LanguagePair(source: source, target: target);
+
+  String sttLocale(String bengaliDialect) => pair.sttLocale(bengaliDialect);
 
   static TranslationDirection fromId(String? value) {
     switch (value) {
@@ -483,6 +460,48 @@ extension TranslationDirectionX on TranslationDirection {
         return TranslationDirection.deToBn;
       default:
         return TranslationDirection.bnToEn;
+    }
+  }
+}
+
+class LanguagePair {
+  final AppLanguage source;
+  final AppLanguage target;
+
+  const LanguagePair({required this.source, required this.target});
+
+  LanguagePair get reversed => LanguagePair(source: target, target: source);
+
+  String get shortLabel => '${source.shortChip} → ${target.shortChip}';
+
+  String get bengaliLabel => '${source.bengaliLabel} → ${target.bengaliLabel}';
+
+  String get myMemoryPair => '${source.translateApiCode}|${target.translateApiCode}';
+
+  String sttLocale(String bengaliDialect) {
+    switch (source) {
+      case AppLanguage.bengali:
+        return bengaliDialect;
+      case AppLanguage.english:
+        return 'en_US';
+      case AppLanguage.australianEnglish:
+        return 'en_AU';
+      case AppLanguage.german:
+        return 'de_DE';
+      case AppLanguage.french:
+        return 'fr_FR';
+      case AppLanguage.arabic:
+        return 'ar_SA';
+      case AppLanguage.urdu:
+        return 'ur_PK';
+      case AppLanguage.malay:
+        return 'ms_MY';
+      case AppLanguage.thai:
+        return 'th_TH';
+      case AppLanguage.chinese:
+        return 'zh_CN';
+      case AppLanguage.hindi:
+        return 'hi_IN';
     }
   }
 }
@@ -538,6 +557,8 @@ class AppSettings {
   static const _kSpeechRate = 'speech_rate';
   static const _kMuted = 'muted';
   static const _kEchoTarget = 'echo_target';
+  static const _kConversationMode = 'conversation_mode';
+  static const _kAutoAlternate = 'auto_alternate';
 
   static const defaultLiveModel = 'gemini-4-live-translate';
   static const defaultFlashModel = 'gemini-3.8-flash';
@@ -553,6 +574,8 @@ class AppSettings {
   final double speechRate;
   final bool muted;
   final bool echoTargetLanguage;
+  final bool conversationMode;
+  final bool autoAlternate;
 
   const AppSettings({
     this.apiKey = '',
@@ -566,6 +589,8 @@ class AppSettings {
     this.speechRate = 0.5,
     this.muted = false,
     this.echoTargetLanguage = false,
+    this.conversationMode = false,
+    this.autoAlternate = true,
   });
 
   AppSettings copyWith({
@@ -580,6 +605,8 @@ class AppSettings {
     double? speechRate,
     bool? muted,
     bool? echoTargetLanguage,
+    bool? conversationMode,
+    bool? autoAlternate,
   }) {
     return AppSettings(
       apiKey: apiKey ?? this.apiKey,
@@ -593,6 +620,8 @@ class AppSettings {
       speechRate: speechRate ?? this.speechRate,
       muted: muted ?? this.muted,
       echoTargetLanguage: echoTargetLanguage ?? this.echoTargetLanguage,
+      conversationMode: conversationMode ?? this.conversationMode,
+      autoAlternate: autoAlternate ?? this.autoAlternate,
     );
   }
 
@@ -618,6 +647,8 @@ class AppSettings {
       speechRate: (prefs.getDouble(_kSpeechRate) ?? 0.5).clamp(0.25, 0.9),
       muted: prefs.getBool(_kMuted) ?? false,
       echoTargetLanguage: prefs.getBool(_kEchoTarget) ?? false,
+      conversationMode: prefs.getBool(_kConversationMode) ?? false,
+      autoAlternate: prefs.getBool(_kAutoAlternate) ?? true,
     );
   }
 
@@ -634,6 +665,8 @@ class AppSettings {
     await prefs.setDouble(_kSpeechRate, speechRate);
     await prefs.setBool(_kMuted, muted);
     await prefs.setBool(_kEchoTarget, echoTargetLanguage);
+    await prefs.setBool(_kConversationMode, conversationMode);
+    await prefs.setBool(_kAutoAlternate, autoAlternate);
   }
 }
 

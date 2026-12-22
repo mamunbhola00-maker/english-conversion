@@ -30,7 +30,9 @@ class TranslatorService {
   Future<TranslationResult> translateFree(
     String text, {
     TranslationDirection direction = TranslationDirection.bnToEn,
+    LanguagePair? pair,
   }) async {
+    final activePair = pair ?? direction.pair;
     final cleaned = text.trim();
     if (cleaned.isEmpty) {
       throw Exception('অনুবাদের জন্য কোনো টেক্সট পাওয়া যায়নি।');
@@ -40,8 +42,8 @@ class TranslatorService {
     try {
       final uri = Uri.https('translate.googleapis.com', '/translate_a/single', {
         'client': 'gtx',
-        'sl': direction.source.translateApiCode,
-        'tl': direction.target.translateApiCode,
+        'sl': activePair.source.translateApiCode,
+        'tl': activePair.target.translateApiCode,
         'dt': 't',
         'q': cleaned,
       });
@@ -69,7 +71,7 @@ class TranslatorService {
     try {
       final uri = Uri.https('api.mymemory.translated.net', '/get', {
         'q': cleaned,
-        'langpair': direction.myMemoryPair,
+        'langpair': activePair.myMemoryPair,
       });
       final resp = await http.get(uri).timeout(const Duration(seconds: 10));
       if (resp.statusCode == 200) {
@@ -95,7 +97,9 @@ class TranslatorService {
     required String apiKey,
     required String model,
     TranslationDirection direction = TranslationDirection.bnToEn,
+    LanguagePair? pair,
   }) async {
+    final activePair = pair ?? direction.pair;
     final cleaned = text.trim();
     if (cleaned.isEmpty) {
       throw Exception('অনুবাদের জন্য কোনো টেক্সট পাওয়া যায়নি।');
@@ -109,9 +113,9 @@ class TranslatorService {
       'generativelanguage.googleapis.com',
       '/v1beta/models/$modelName:generateContent',
     );
-    final sourceName = direction.source.englishName;
-    final targetName = direction.target.englishName;
-    final toneHint = switch (direction.target) {
+    final sourceName = activePair.source.englishName;
+    final targetName = activePair.target.englishName;
+    final toneHint = switch (activePair.target) {
       AppLanguage.australianEnglish =>
         'Use natural, everyday Australian English spelling and phrasing (for example, colour, centre, natural Aussie tone without exaggerating slang). ',
       AppLanguage.german =>

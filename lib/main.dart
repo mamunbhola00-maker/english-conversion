@@ -86,6 +86,16 @@ class _InterpreterHomePageState extends State<InterpreterHomePage> {
   Timer? _sttRestartTimer;
   Timer? _levelDecayTimer;
 
+  // Two-way conversation state
+  bool _secondSpeakerTurn = false;
+  bool _waitingForTtsToResume = false;
+  Timer? _nextTurnTimer;
+
+  LanguagePair get _activePair =>
+      (_settings.conversationMode && _secondSpeakerTurn)
+          ? _settings.direction.pair.reversed
+          : _settings.direction.pair;
+
   @override
   void initState() {
     super.initState();
@@ -118,12 +128,15 @@ class _InterpreterHomePageState extends State<InterpreterHomePage> {
       });
       _tts.setCompletionHandler(() {
         if (mounted) setState(() => _speaking = false);
+        _onTtsFinishedForConversation();
       });
       _tts.setCancelHandler(() {
         if (mounted) setState(() => _speaking = false);
+        _onTtsFinishedForConversation();
       });
       _tts.setErrorHandler((_) {
         if (mounted) setState(() => _speaking = false);
+        _onTtsFinishedForConversation();
       });
     } catch (_) {}
   }
@@ -140,10 +153,34 @@ class _InterpreterHomePageState extends State<InterpreterHomePage> {
     } catch (_) {}
   }
 
+  void _onTtsFinishedForConversation() {
+    if (!_waitingForTtsToResume) return;
+    _waitingForTtsToResume = false;
+    if (!_isRunning || !_settings.conversationMode) return;
+    _nextTurnTimer?.cancel();
+    _nextTurnTimer = Timer(const Duration(milliseconds: 350), () {
+      if (!mounted || !_isRunning || !_settings.conversationMode) return;
+      if (_settings.autoAlternate) {
+        setState(() {
+          _secondSpeakerTurn = !_secondSpeakerTurn;
+          _lastFinalStt = '';
+        });
+      } else {
+        _lastFinalStt = '';
+      }
+      _setStatus(
+        _ConnState.live,
+        'শুনছি — ${_activePair.source.speakPromptBn}',
+      );
+      _listenOnce();
+    });
+  }
+
   @override
   void dispose() {
     _levelDecayTimer?.cancel();
     _sttRestartTimer?.cancel();
+    _nextTurnTimer?.cancel();
     _stopAll();
     _manualCtrl.dispose();
     _tts.stop();
@@ -202,13 +239,94 @@ class _InterpreterHomePageState extends State<InterpreterHomePage> {
     if (_isRunning || _isStarting) {
       await _stopAll();
     }
-    final next = _settings.copyWith(mode: mode);
+    final turnOffConv = mode == InterpreterMode.live && _settings.conversationMode;
+    final next = _settings.copyWith(
+      mode: mode,
+      conversationMode: turnOffConv ? false : _settings.conversationMode,
+    );
     setState(() {
       _settings = next;
+      if (turnOffConv) _secondSpeakerTurn = false;
       _alertMessage = null;
       _showSwitchToFree = false;
     });
     await next.save();
+    if (turnOffConv) {
+      _toast('Live মোড একমুখী; দ্বিমুখী আলাপ বন্ধ করা হয়েছে।');
+    }
+  }
+
+  Future<void> _toggleConversationMode() async {
+    if (_isRunning || _isStarting) {
+      await _stopAll();
+    }
+    final enable = !_settings.conversationMode;
+    var targetMode = _settings.mode;
+    bool switchedFromLive = false;
+    if (enable && targetMode == InterpreterMode.live) {
+      targetMode = TranslatorService.sanitizeKey(_settings.apiKey).isNotEmpty
+          ? InterpreterMode.flash
+          : InterpreterMode.free;
+      switchedFromLive = true;
+    }
+    final next = _settings.copyWith(
+      conversationMode: enable,
+      mode: targetMode,
+    );
+    setState(() {
+      _settings = next;
+      _secondSpeakerTurn = false;
+      _waitingForTtsToResume = false;
+      _alertMessage = null;
+    });
+    await next.save();
+    if (switchedFromLive) {
+      _toast(
+        'দ্বিমুখী আলাপের জন্য ${targetMode.label} মোডে সুইচ করা হয়েছে।',
+      );
+    } else {
+      _toast(
+        enable
+            ? 'দ্বিমুখী আলাপ চালু — দুজন পালা করে কথা বলুন!'
+            : 'দ্বিমুখী আলাপ বন্ধ করা হয়েছে।',
+      );
+    }
+  }
+
+  Future<void> _toggleAutoAlternate() async {
+    final next = _settings.copyWith(autoAlternate: !_settings.autoAlternate);
+    setState(() => _settings = next);
+    await next.save();
+    _toast(
+      next.autoAlternate
+          ? 'Auto Turn চালু — বলার পর অটোমেটিক পরের জনের পালা হবে।'
+          : 'Auto Turn বন্ধ — বাটনে ট্যাপ করে পালা বদলান।',
+    );
+  }
+
+  Future<void> _startSpeakerTurn(bool isSecondSpeaker) async {
+    final alreadyOnThisSpeaker =
+        _isRunning && _settings.conversationMode && _secondSpeakerTurn == isSecondSpeaker;
+    if (alreadyOnThisSpeaker) {
+      await _stopAll();
+      return;
+    }
+    _nextTurnTimer?.cancel();
+    _waitingForTtsToResume = false;
+    await _tts.stop();
+    try {
+      if (_stt.isListening) await _stt.stop();
+    } catch (_) {}
+
+    if (mounted) {
+      setState(() {
+        _secondSpeakerTurn = isSecondSpeaker;
+        _lastFinalStt = '';
+        _bnText = '';
+        _enText = '';
+      });
+    }
+    await _startSttMode();
   }
 
   Future<void> _switchDirection(TranslationDirection direction) async {
@@ -219,6 +337,8 @@ class _InterpreterHomePageState extends State<InterpreterHomePage> {
     final next = _settings.copyWith(direction: direction);
     setState(() {
       _settings = next;
+      _secondSpeakerTurn = false;
+      _waitingForTtsToResume = false;
       _bnText = '';
       _enText = '';
       _turnBn = '';
@@ -523,17 +643,18 @@ class _InterpreterHomePageState extends State<InterpreterHomePage> {
       _bnText = '';
       _enText = '';
     });
-    _setStatus(_ConnState.live, 'শুনছি — ${_settings.direction.source.speakPromptBn}');
+    _setStatus(_ConnState.live, 'শুনছি — ${_activePair.source.speakPromptBn}');
     await _listenOnce();
   }
 
   Future<void> _listenOnce() async {
-    if (!_isRunning || _sttBusy) return;
+    if (!_isRunning || _sttBusy || _waitingForTtsToResume) return;
     _sttBusy = true;
+    final activePair = _activePair;
     try {
       await _stt.listen(
         listenOptions: SpeechListenOptions(
-          localeId: _settings.direction.sttLocale(_settings.dialect),
+          localeId: activePair.sttLocale(_settings.dialect),
           partialResults: true,
           cancelOnError: false,
           listenMode: ListenMode.dictation,
@@ -551,7 +672,12 @@ class _InterpreterHomePageState extends State<InterpreterHomePage> {
           if (mounted) setState(() => _bnText = words);
           if (result.finalResult && words != _lastFinalStt) {
             _lastFinalStt = words;
-            _translateAndSpeak(words);
+            if (_settings.conversationMode) {
+              _waitingForTtsToResume = true;
+              _sttRestartTimer?.cancel();
+              _stt.stop().catchError((_) {});
+            }
+            _translateAndSpeak(words, overridePair: activePair);
           }
         },
       );
@@ -561,30 +687,30 @@ class _InterpreterHomePageState extends State<InterpreterHomePage> {
 
   void _scheduleSttRestart() {
     _sttRestartTimer?.cancel();
-    if (!_isRunning) return;
+    if (!_isRunning || _waitingForTtsToResume) return;
     _sttRestartTimer = Timer(const Duration(milliseconds: 350), () {
-      if (_isRunning) _listenOnce();
+      if (_isRunning && !_waitingForTtsToResume) _listenOnce();
     });
   }
 
-  Future<void> _translateAndSpeak(String bnInput) async {
-    final cleaned = bnInput.trim();
+  Future<void> _translateAndSpeak(String input, {LanguagePair? overridePair}) async {
+    final cleaned = input.trim();
     if (cleaned.isEmpty) return;
     final useFlash = _settings.mode == InterpreterMode.flash &&
         TranslatorService.sanitizeKey(_settings.apiKey).isNotEmpty;
 
-    final direction = _settings.direction;
+    final pair = overridePair ?? _activePair;
     try {
       final result = useFlash
           ? await _translator.translateWithGemini(
               text: cleaned,
               apiKey: _settings.apiKey,
               model: _settings.flashModel,
-              direction: direction,
+              pair: pair,
             )
           : await _translator.translateFree(
               cleaned,
-              direction: direction,
+              pair: pair,
             );
 
       if (!mounted) return;
@@ -596,17 +722,23 @@ class _InterpreterHomePageState extends State<InterpreterHomePage> {
         cleaned,
         result.text,
         useFlash ? 'Flash' : 'Free',
-        direction.source.shortChip,
-        direction.target.shortChip,
+        pair.source.shortChip,
+        pair.target.shortChip,
       );
       if (!_settings.muted) {
-        await _tts.setLanguage(direction.target.ttsLocale);
+        await _tts.setLanguage(pair.target.ttsLocale);
         await _tts.setVolume(_settings.volume);
         await _tts.setSpeechRate(_settings.speechRate);
+        if (_settings.conversationMode && _isRunning) {
+          _setStatus(_ConnState.live, 'বলছি — ${pair.target.bengaliLabel}');
+        }
         await _tts.stop();
         await _tts.speak(result.text);
+      } else if (_settings.conversationMode && _isRunning && _waitingForTtsToResume) {
+        _onTtsFinishedForConversation();
       }
     } catch (e) {
+      _waitingForTtsToResume = false;
       _showAlert(
         e.toString().replaceFirst('Exception: ', ''),
         offerFree: useFlash,
@@ -649,6 +781,8 @@ class _InterpreterHomePageState extends State<InterpreterHomePage> {
 
   Future<void> _stopAll({bool keepErrorStatus = false}) async {
     _sttRestartTimer?.cancel();
+    _nextTurnTimer?.cancel();
+    _waitingForTtsToResume = false;
     _wsReady = false;
 
     if (_turnBn.trim().isNotEmpty || _turnEn.trim().isNotEmpty) {
@@ -748,9 +882,9 @@ class _InterpreterHomePageState extends State<InterpreterHomePage> {
     final needsKey = _settings.mode != InterpreterMode.free &&
         TranslatorService.sanitizeKey(_settings.apiKey).isEmpty;
 
-    final direction = _settings.direction;
-    final srcLang = direction.source;
-    final dstLang = direction.target;
+    final activePair = _activePair;
+    final srcLang = activePair.source;
+    final dstLang = activePair.target;
     return Scaffold(
       body: SafeArea(
         child: Column(
@@ -758,6 +892,7 @@ class _InterpreterHomePageState extends State<InterpreterHomePage> {
             _buildHeader(),
             _buildLanguageStrip(),
             _buildModeStrip(),
+            _buildConversationBar(),
             if (needsKey) _buildKeyBanner(),
             if (_alertMessage != null) _buildAlertBanner(),
             Expanded(
@@ -844,7 +979,9 @@ class _InterpreterHomePageState extends State<InterpreterHomePage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  _settings.direction.bengaliLabel,
+                  _settings.conversationMode
+                      ? '${_settings.direction.source.bengaliLabel} ↔ ${_settings.direction.target.bengaliLabel}'
+                      : _settings.direction.bengaliLabel,
                   style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700),
                 ),
                 Row(
@@ -1241,6 +1378,118 @@ class _InterpreterHomePageState extends State<InterpreterHomePage> {
     );
   }
 
+  Widget _buildConversationBar() {
+    final active = _settings.conversationMode;
+    final pair = _settings.direction.pair;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 2, 14, 4),
+      child: Row(
+        children: [
+          Expanded(
+            child: InkWell(
+              onTap: _toggleConversationMode,
+              borderRadius: BorderRadius.circular(11),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+                decoration: BoxDecoration(
+                  color: active
+                      ? const Color(0xFF10B981).withAlpha(45)
+                      : const Color(0xFF121A30),
+                  borderRadius: BorderRadius.circular(11),
+                  border: Border.all(
+                    color: active ? const Color(0xFF10B981) : Colors.white12,
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.swap_horiz_rounded,
+                      size: 18,
+                      color: active ? const Color(0xFF10B981) : Colors.white54,
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        active
+                            ? 'দ্বিমুখী আলাপ চালু (${pair.source.shortChip} ↔ ${pair.target.shortChip})'
+                            : 'দ্বিমুখী আলাপ (দুজন পালা করে বলুন)',
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          color: active ? Colors.white : Colors.white70,
+                        ),
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                      decoration: BoxDecoration(
+                        color: active
+                            ? const Color(0xFF10B981).withAlpha(65)
+                            : Colors.white10,
+                        borderRadius: BorderRadius.circular(99),
+                      ),
+                      child: Text(
+                        active ? 'ON' : 'OFF',
+                        style: TextStyle(
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w700,
+                          color: active ? const Color(0xFFA7F3D0) : Colors.white54,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          if (active) ...[
+            const SizedBox(width: 6),
+            InkWell(
+              onTap: _toggleAutoAlternate,
+              borderRadius: BorderRadius.circular(11),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
+                decoration: BoxDecoration(
+                  color: _settings.autoAlternate
+                      ? const Color(0xFF6366F1).withAlpha(55)
+                      : const Color(0xFF121A30),
+                  borderRadius: BorderRadius.circular(11),
+                  border: Border.all(
+                    color: _settings.autoAlternate
+                        ? const Color(0xFF6366F1)
+                        : Colors.white12,
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.autorenew_rounded,
+                      size: 14,
+                      color: _settings.autoAlternate
+                          ? const Color(0xFFA5B4FC)
+                          : Colors.white54,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      'Auto',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: _settings.autoAlternate ? Colors.white : Colors.white54,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
   Widget _buildKeyBanner() {
     return Container(
       margin: const EdgeInsets.fromLTRB(14, 6, 14, 2),
@@ -1401,13 +1650,13 @@ class _InterpreterHomePageState extends State<InterpreterHomePage> {
         Expanded(
           child: TextField(
             controller: _manualCtrl,
-            textDirection: _settings.direction.source.isRtl
+            textDirection: _activePair.source.isRtl
                 ? TextDirection.rtl
                 : TextDirection.ltr,
             textInputAction: TextInputAction.send,
             onSubmitted: (_) => _translateManual(),
             decoration: InputDecoration(
-              hintText: _settings.direction.source.manualInputHint,
+              hintText: _activePair.source.manualInputHint,
               hintStyle: const TextStyle(fontSize: 13, color: Colors.white38),
               filled: true,
               fillColor: const Color(0xFF131B33),
@@ -1551,6 +1800,9 @@ class _InterpreterHomePageState extends State<InterpreterHomePage> {
   }
 
   Widget _buildBottomDock() {
+    if (_settings.conversationMode) {
+      return _buildConversationDock();
+    }
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
       decoration: const BoxDecoration(
@@ -1630,6 +1882,140 @@ class _InterpreterHomePageState extends State<InterpreterHomePage> {
                   color: Colors.white,
                 ),
                 tooltip: _settings.muted ? 'ভয়েস চালু' : 'ভয়েস মিউট',
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'Developed By Mamun Golder',
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w500,
+              letterSpacing: 0.4,
+              color: Colors.white54,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildConversationDock() {
+    final pairA = _settings.direction.pair;
+    final pairB = pairA.reversed;
+    final aListening = _isRunning && !_secondSpeakerTurn;
+    final bListening = _isRunning && _secondSpeakerTurn;
+    final accentA = _accentForLanguage(pairA.source);
+    final accentB = _accentForLanguage(pairB.source);
+
+    Widget buildSpeakerBtn({
+      required LanguagePair pair,
+      required bool listening,
+      required Color accent,
+      required VoidCallback onTap,
+    }) {
+      return Expanded(
+        child: GestureDetector(
+          onTap: _isStarting ? null : onTap,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: listening
+                    ? [const Color(0xFFEF4444), const Color(0xFFDC2626)]
+                    : [accent.withAlpha(220), accent.withAlpha(170)],
+              ),
+              borderRadius: BorderRadius.circular(16),
+              boxShadow: [
+                if (listening)
+                  BoxShadow(
+                    color: const Color(0xFFEF4444).withAlpha(110),
+                    blurRadius: 14,
+                    offset: const Offset(0, 3),
+                  ),
+              ],
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      listening ? Icons.stop_rounded : Icons.mic_rounded,
+                      color: Colors.white,
+                      size: 19,
+                    ),
+                    const SizedBox(width: 4),
+                    Flexible(
+                      child: Text(
+                        pair.source.bengaliLabel,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 1),
+                Text(
+                  listening ? 'শুনছি... (বন্ধ করুন)' : pair.shortLabel,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.white70,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      decoration: const BoxDecoration(
+        color: Color(0xFF0E1528),
+        border: Border(top: BorderSide(color: Colors.white10)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              buildSpeakerBtn(
+                pair: pairA,
+                listening: aListening,
+                accent: accentA,
+                onTap: () => _startSpeakerTurn(false),
+              ),
+              const SizedBox(width: 8),
+              IconButton.filledTonal(
+                onPressed: _toggleMute,
+                style: IconButton.styleFrom(
+                  backgroundColor: _settings.muted
+                      ? const Color(0xFF7F1D1D)
+                      : const Color(0xFF1E293B),
+                ),
+                icon: Icon(
+                  _settings.muted ? Icons.volume_off_rounded : Icons.volume_up_rounded,
+                  color: Colors.white,
+                  size: 20,
+                ),
+                tooltip: _settings.muted ? 'ভয়েস চালু' : 'ভয়েস মিউট',
+              ),
+              const SizedBox(width: 8),
+              buildSpeakerBtn(
+                pair: pairB,
+                listening: bListening,
+                accent: accentB,
+                onTap: () => _startSpeakerTurn(true),
               ),
             ],
           ),
