@@ -120,6 +120,10 @@ class TranslatorService {
         'Use polite, natural standard French (prefer "vous" for respectful address unless the context clearly calls for informal "tu"). ',
       AppLanguage.arabic =>
         'Use clear, natural, polite Modern Standard Arabic. ',
+      AppLanguage.malay =>
+        'Use polite, natural standard Malay (Bahasa Melayu). ',
+      AppLanguage.thai =>
+        'Use polite, natural standard Thai. ',
       AppLanguage.chinese =>
         'Use clear, natural, polite Simplified Mandarin Chinese (简体中文). ',
       _ => '',

@@ -896,6 +896,10 @@ class _InterpreterHomePageState extends State<InterpreterHomePage> {
         return const Color(0xFF22C55E);
       case AppLanguage.urdu:
         return const Color(0xFF34D399);
+      case AppLanguage.malay:
+        return const Color(0xFFE879F9);
+      case AppLanguage.thai:
+        return const Color(0xFFFB7185);
       case AppLanguage.chinese:
         return const Color(0xFFEF4444);
       case AppLanguage.hindi:
@@ -915,12 +919,20 @@ class _InterpreterHomePageState extends State<InterpreterHomePage> {
         return const Color(0xFF60A5FA);
       case TranslationDirection.bnToAr:
         return const Color(0xFF22C55E);
+      case TranslationDirection.bnToMs:
+        return const Color(0xFFE879F9);
+      case TranslationDirection.bnToTh:
+        return const Color(0xFFFB7185);
       case TranslationDirection.bnToZh:
         return const Color(0xFFEF4444);
       case TranslationDirection.arToBn:
         return const Color(0xFF84CC16);
       case TranslationDirection.urToBn:
         return const Color(0xFF34D399);
+      case TranslationDirection.msToBn:
+        return const Color(0xFFC084FC);
+      case TranslationDirection.thToBn:
+        return const Color(0xFFF43F5E);
       case TranslationDirection.hiToBn:
         return const Color(0xFFF97316);
       case TranslationDirection.enToBn:

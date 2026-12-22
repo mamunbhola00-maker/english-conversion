@@ -4,18 +4,18 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  testWidgets('Interpreter opens scrollable picker and switches all 15 pairs', (tester) async {
+  testWidgets('Interpreter opens scrollable picker and switches all 19 pairs', (tester) async {
     SharedPreferences.setMockInitialValues({});
     await tester.pumpWidget(const BnEnInterpreterApp());
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
 
-    expect(find.text('সব ১৫টি'), findsOneWidget);
+    expect(find.text('সব ১৯টি'), findsOneWidget);
     expect(find.text('Developed By Mamun Golder'), findsOneWidget);
     expect(find.byIcon(Icons.settings_rounded), findsOneWidget);
 
     Future<void> pickFromSheet(String label) async {
-      await tester.tap(find.text('সব ১৫টি'));
+      await tester.tap(find.text('সব ১৯টি'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       final sheetList = find.byType(ListView).last;
@@ -30,26 +30,26 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
     }
 
-    // Pick বাংলা → ফরাসি
-    await pickFromSheet('বাংলা → ফরাসি');
-    expect(find.text('FR'), findsOneWidget);
-    expect(find.text('Français (ফরাসি)'), findsOneWidget);
+    // Pick বাংলা → মালয় (মালয়েশিয়া)
+    await pickFromSheet('বাংলা → মালয় (মালয়েশিয়া)');
+    expect(find.text('MS'), findsOneWidget);
+    expect(find.text('Bahasa Melayu (মালয় (মালয়েশিয়া))'), findsOneWidget);
 
-    // Pick উর্দু (পাকিস্তান) → বাংলা
-    await pickFromSheet('উর্দু (পাকিস্তান) → বাংলা');
-    expect(find.text('UR'), findsOneWidget);
+    // Pick মালয় (মালয়েশিয়া) → বাংলা
+    await pickFromSheet('মালয় (মালয়েশিয়া) → বাংলা');
+    expect(find.text('MS'), findsOneWidget);
     expect(find.text('BN'), findsOneWidget);
-    expect(find.text('اردو (আপনার কথা)'), findsOneWidget);
+    expect(find.text('Bahasa Melayu (আপনার কথা)'), findsOneWidget);
 
-    // Pick ইংরেজি → ফরাসি
-    await pickFromSheet('ইংরেজি → ফরাসি');
-    expect(find.text('EN'), findsOneWidget);
-    expect(find.text('FR'), findsOneWidget);
+    // Pick বাংলা → থাই
+    await pickFromSheet('বাংলা → থাই');
+    expect(find.text('TH'), findsOneWidget);
+    expect(find.text('ไทย (থাই)'), findsOneWidget);
 
-    // Pick ফরাসি → ইংরেজি
-    await pickFromSheet('ফরাসি → ইংরেজি');
-    expect(find.text('FR'), findsOneWidget);
-    expect(find.text('EN'), findsOneWidget);
-    expect(find.text('Français (আপনার কথা)'), findsOneWidget);
+    // Pick থাই → বাংলা
+    await pickFromSheet('থাই → বাংলা');
+    expect(find.text('TH'), findsOneWidget);
+    expect(find.text('BN'), findsOneWidget);
+    expect(find.text('ไทย (আপনার কথা)'), findsOneWidget);
   });
 }
